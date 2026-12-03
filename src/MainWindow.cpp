@@ -26,8 +26,6 @@
 #include "ThemeManager.h"
 
 namespace {
-    ThemeManager themeManager = {};
-
 #if defined(WINDOWS_BUILD)
     // Per-user startup. Task Manager disables an entry by writing StartupApproved
     // and leaving the Run value in place, so both keys have to agree.
@@ -883,7 +881,6 @@ void MainWindow::refreshThemebasedItems()
     // Refresh UI & tray state
     changeToState(eCurrentState);
     syncSettingsToUi();
-    pTrayManager->stateChangedTo(eCurrentState, pTailStatus);
 }
 
 bool MainWindow::event(QEvent* event) {

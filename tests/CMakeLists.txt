@@ -71,3 +71,89 @@ endmacro()
 BasicTest(device-info)
 
 BasicTest(tail-status)
+
+if (TARGET tail-tray)
+    set(TRAY_TEST_SOURCES
+        ${PROJECT_SOURCES}
+        ../resources.qrc
+        ../src/MainWindow.cpp
+        ../src/MainWindow.h
+        ../src/MainWindow.ui
+        ../src/TrayMenuManager.cpp
+        ../src/TrayMenuManager.h
+        ../src/TailSettings.cpp
+        ../src/TailSettings.h
+        ../src/AccountsTabUiManager.cpp
+        ../src/AccountsTabUiManager.h
+        ../src/SysCommand.cpp
+        ../src/SysCommand.h
+        ../src/KnownValues.h
+        ../src/TailFileReceiver.cpp
+        ../src/TailFileReceiver.h
+        ../src/TailRunner.cpp
+        ../src/TailRunner.h
+        ../src/TailDriveUiManager.cpp
+        ../src/TailDriveUiManager.h
+        ../src/ManageDriveWindow.cpp
+        ../src/ManageDriveWindow.h
+        ../src/ManageDriveWindow.ui
+        ../src/NetworkStateMonitor.cpp
+        ../src/NetworkStateMonitor.h
+        ../src/AdvertiseRoutesDlg.cpp
+        ../src/AdvertiseRoutesDlg.h
+        ../src/AdvertiseRoutesDlg.ui
+        ../src/DnsSettingsDlg.cpp
+        ../src/DnsSettingsDlg.h
+        ../src/DnsSettingsDlg.ui
+        ../src/IpnWatcher.cpp
+        ../src/IpnWatcher.h
+        ../src/PleaseWaitDlg.cpp
+        ../src/PleaseWaitDlg.h
+        ../src/PleaseWaitDlg.ui
+        ../src/NotificationsManager.cpp
+        ../src/NotificationsManager.h
+        ../src/ScriptManager.cpp
+        ../src/ScriptManager.h
+        ../src/ThemeManager.cpp
+        ../src/ThemeManager.h
+        ../src/DevicesTabUiManager.cpp
+        ../src/DevicesTabUiManager.h
+        ../src/Version.h
+        src/test-tray-menu-manager.cpp
+    )
+
+    add_executable(test-tray-menu-manager ${TRAY_TEST_SOURCES})
+
+    target_include_directories(test-tray-menu-manager PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_CURRENT_BINARY_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/../src
+    )
+
+    add_custom_command(TARGET test-tray-menu-manager POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${CMAKE_CURRENT_SOURCE_DIR}/data/"
+            "$<TARGET_FILE_DIR:test-tray-menu-manager>/data/"
+    )
+
+    target_link_libraries(test-tray-menu-manager PRIVATE
+        Qt${QT_VERSION_MAJOR}::Widgets
+        Qt${QT_VERSION_MAJOR}::Network
+        Qt${QT_VERSION_MAJOR}::Gui
+        Qt${QT_VERSION_MAJOR}::Test
+    )
+
+    if (UNIX AND NOT APPLE AND KNOTIFICATIONS_ENABLED)
+        target_link_libraries(test-tray-menu-manager PRIVATE KF6::Notifications)
+    endif ()
+
+    set_target_properties(test-tray-menu-manager PROPERTIES
+        AUTOMOC ON
+        AUTOUIC ON
+        AUTORCC ON
+        CXX_STANDARD 17
+        CXX_STANDARD_REQUIRED ON
+    )
+
+    add_test(NAME tray-menu-manager WORKING_DIRECTORY "${CMAKE_BINARY_DIR}" COMMAND $<TARGET_FILE:test-tray-menu-manager>)
+endif ()

@@ -3,6 +3,8 @@
 
 #include <memory>
 
+#include <QByteArray>
+#include <QHash>
 #include <QSystemTrayIcon>
 #include <QMenu>
 #include <QString>
@@ -20,6 +22,7 @@ class TrayMenuManager : public QObject
 public:
     explicit TrayMenuManager(TailSettings& s, TailRunner* runner, ThemeManager& tm,
                              ScriptManager* scriptManager, QObject* parent = nullptr);
+    ~TrayMenuManager() override;
 
     void windowVisibilityChanged(bool visible);
     void onAccountsListed(const QList<TailAccountInfo>& foundAccounts);
@@ -36,8 +39,11 @@ private:
     TailRunner* pTailRunner;
     ThemeManager& themeManager;
     ScriptManager* pScriptManager;
-    std::unique_ptr<QSystemTrayIcon> pSysTray;
+    // Destroy pSysTray before pTrayMenu so the platform tray releases the menu first
     std::unique_ptr<QMenu> pTrayMenu;
+    std::unique_ptr<QSystemTrayIcon> pSysTray;
+    QMenu* pAccountsMenu = nullptr;
+    QHash<QString, QMenu*> reusableSubMenus;
     std::unique_ptr<QAction> pQuitAction;
     std::unique_ptr<QAction> pLoginAction;
     std::unique_ptr<QAction> pLogoutAction;
@@ -53,12 +59,23 @@ private:
     std::unique_ptr<SysCommand> pSysCommand;
     QStringList scripts;
     TailState lastKnownState;
+    QByteArray lastMenuSignature;
+    bool hasBuiltMenu = false;
+    bool hasSetTrayIcon = false;
+    bool lastIconConnected = false;
+    bool lastIconDarkMode = false;
 
 private:
-    void buildNotLoggedInMenu() const;
-    void buildNotConnectedMenu(const TailStatus& pTailStatus) const;
+    QMenu* acquireSubMenu(const QString& key, const QString& title);
+    void clearMenusForRebuild();
+    void updateTrayIcon(bool connected);
+    [[nodiscard]] QByteArray buildMenuSignature(TailState state, const TailStatus& pTailStatus,
+                                                const QStringList& currentScripts) const;
+
+    void buildNotLoggedInMenu();
+    void buildNotConnectedMenu(const TailStatus& pTailStatus);
     void buildConnectedMenu(const TailStatus& pTailStatus);
-    void buildAccountsMenu() const;
+    void buildAccountsMenu();
 
     void setupWellKnownActions() const;
 };

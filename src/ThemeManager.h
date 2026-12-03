@@ -17,6 +17,10 @@ public:
 
 private:
   QString themeOverride;
+  mutable QIcon darkOnIcon;
+  mutable QIcon lightOnIcon;
+  mutable QIcon darkOffIcon;
+  mutable QIcon lightOffIcon;
 };
 
 #endif

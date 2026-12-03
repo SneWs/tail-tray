@@ -49,6 +49,7 @@ public:
 
 private:
     std::unique_ptr<Ui::MainWindow> ui;
+    ThemeManager themeManager;
     std::unique_ptr<AccountsTabUiManager> accountsTabUi;
     std::unique_ptr<TrayMenuManager> pTrayManager;
     std::unique_ptr<TailRunner> pCurrentExecution;

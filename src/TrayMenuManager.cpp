@@ -2,9 +2,11 @@
 #include "ScriptManager.h"
 
 #include <QClipboard>
+#include <QDataStream>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileDialog>
+#include <QIODevice>
 
 #include "KnownValues.h"
 #include "MainWindow.h"
@@ -12,28 +14,6 @@
 
 #include <algorithm>
 #include <functional>
-
-namespace {
-QList<QAction *> disposableConnectedMenuActions = {};
-QList<QMenu *> disposableMenus = {};
-
-void cleanupDisposableActions() {
-  for (QAction *ac : disposableConnectedMenuActions) {
-    delete ac;
-  }
-
-  disposableConnectedMenuActions.clear();
-}
-
-void cleanupDisposableMenus() {
-  for (QMenu *m : disposableMenus) {
-    if (m)
-      m->deleteLater();
-  }
-
-  disposableMenus.clear();
-}
-} // namespace
 
 TrayMenuManager::TrayMenuManager(TailSettings& s, TailRunner* runner, ThemeManager& tm, 
   ScriptManager* scriptManager, QObject* parent)
@@ -45,12 +25,13 @@ TrayMenuManager::TrayMenuManager(TailSettings& s, TailRunner* runner, ThemeManag
     , pSysCommand(std::make_unique<SysCommand>())
     , lastKnownState(TailState::NotLoggedIn)
 {
-    pTrayMenu = std::make_unique<QMenu>("Tail Tray");
+  pTrayMenu = std::make_unique<QMenu>("Tail Tray");
+  pAccountsMenu = new QMenu(pTrayMenu.get());
 
   pSysTray = std::make_unique<QSystemTrayIcon>(this);
   pSysTray->setContextMenu(pTrayMenu.get());
   pSysTray->setToolTip("Tailscale");
-  pSysTray->setIcon(themeManager.getDisconnectedTrayIcon());
+  updateTrayIcon(false);
   pSysTray->setVisible(true);
 
   pQuitAction = std::make_unique<QAction>(tr("Quit"));
@@ -64,6 +45,7 @@ TrayMenuManager::TrayMenuManager(TailSettings& s, TailRunner* runner, ThemeManag
   pConnecting->setEnabled(false);
   pDisconnect = std::make_unique<QAction>(tr("Disconnect"));
   pThisDevice = std::make_unique<QAction>(tr("This device"));
+  pThisDevice->setMenu(pAccountsMenu);
   pExitNodeNone = std::make_unique<QAction>(tr("None"));
   pExitNodeNone->setCheckable(true);
   pExitNodeNone->setChecked(true);
@@ -73,6 +55,111 @@ TrayMenuManager::TrayMenuManager(TailSettings& s, TailRunner* runner, ThemeManag
 
   setupWellKnownActions();
   stateChangedTo(TailState::NotLoggedIn, TailStatus{});
+}
+
+TrayMenuManager::~TrayMenuManager() {
+  if (pSysTray) {
+    pSysTray->setContextMenu(nullptr);
+  }
+  if (pThisDevice) {
+    pThisDevice->setMenu(nullptr);
+  }
+  clearMenusForRebuild();
+}
+
+QMenu* TrayMenuManager::acquireSubMenu(const QString& key, const QString& title) {
+  auto it = reusableSubMenus.find(key);
+  if (it != reusableSubMenus.end()) {
+    QMenu* menu = it.value();
+    if (menu->title() != title) {
+      menu->setTitle(title);
+    }
+    return menu;
+  }
+
+  auto* menu = new QMenu(title, pTrayMenu.get());
+  reusableSubMenus.insert(key, menu);
+  return menu;
+}
+
+void TrayMenuManager::clearMenusForRebuild() {
+  for (QMenu* menu : std::as_const(reusableSubMenus)) {
+    menu->clear();
+  }
+  if (pAccountsMenu) {
+    pAccountsMenu->clear();
+  }
+  if (pTrayMenu) {
+    pTrayMenu->clear();
+  }
+}
+
+void TrayMenuManager::updateTrayIcon(bool connected) {
+  const bool darkMode = themeManager.isDarkMode();
+  if (hasSetTrayIcon && lastIconConnected == connected && lastIconDarkMode == darkMode) {
+    return;
+  }
+
+  hasSetTrayIcon = true;
+  lastIconConnected = connected;
+  lastIconDarkMode = darkMode;
+  pSysTray->setIcon(connected ? themeManager.getConnectedTrayIcon()
+                              : themeManager.getDisconnectedTrayIcon());
+}
+
+QByteArray TrayMenuManager::buildMenuSignature(TailState state, const TailStatus& pTailStatus,
+                                               const QStringList& currentScripts) const {
+  QByteArray sig;
+  QDataStream out(&sig, QIODevice::WriteOnly);
+
+  int menuKind = 0;
+  if (state == TailState::Connected || state == TailState::LoggedIn) {
+    menuKind = 2;
+  } else if (state == TailState::NotConnected) {
+    menuKind = 1;
+  }
+  out << menuKind;
+
+  if (menuKind == 0) {
+    return sig;
+  }
+
+  if (menuKind == 1) {
+    const bool connecting =
+        pTailStatus.backendState == "Starting" || pTailStatus.backendState == "Running";
+    out << connecting;
+  }
+
+  out << static_cast<qint64>(pTailStatus.user.id) << pTailStatus.user.loginName;
+
+  out << static_cast<qint32>(accounts.size());
+  for (const auto& acc : accounts) {
+    out << acc.id << acc.tailnet << acc.account;
+  }
+
+  if (menuKind == 1) {
+    return sig;
+  }
+
+  out << pTailStatus.self.id << currentScripts
+      << settings.tailDriveEnabled()
+      << settings.advertiseAsExitNode()
+      << settings.exitNodeAllowLanAccess()
+      << pTailStatus.drivesConfigured;
+
+  out << static_cast<qint32>(pTailStatus.drives.size());
+  for (const auto& drive : pTailStatus.drives) {
+    out << drive.name << drive.path;
+  }
+
+  out << static_cast<qint32>(pTailStatus.peers.size());
+  for (const auto& dev : pTailStatus.peers) {
+    out << dev.id << dev.dnsName << dev.hostName << dev.online
+        << dev.exitNode << dev.exitNodeOption << dev.isMullvadExitNode()
+        << dev.tailscaleIPs << dev.location.country << dev.location.city;
+  }
+
+  return sig;
 }
 
 void TrayMenuManager::windowVisibilityChanged(bool visible) {
@@ -85,10 +172,22 @@ void TrayMenuManager::onAccountsListed(
 }
 
 void TrayMenuManager::stateChangedTo(TailState newState, const TailStatus& pTailStatus) {
-    cleanupDisposableActions();
-    cleanupDisposableMenus();
+  lastKnownState = newState;
 
-    lastKnownState = newState;
+  const bool isConnected = (newState == TailState::Connected || newState == TailState::LoggedIn);
+  updateTrayIcon(isConnected);
+
+  const QStringList currentScripts =
+      isConnected ? pScriptManager->getDefinedScripts() : QStringList{};
+  const QByteArray signature = buildMenuSignature(newState, pTailStatus, currentScripts);
+  if (hasBuiltMenu && signature == lastMenuSignature) {
+    return;
+  }
+
+  clearMenusForRebuild();
+  scripts = currentScripts;
+  lastMenuSignature = signature;
+  hasBuiltMenu = true;
 
   switch (newState) {
   case TailState::Connected:
@@ -110,57 +209,48 @@ void TrayMenuManager::stateChangedTo(TailState newState, const TailStatus& pTail
   }
 }
 
-void TrayMenuManager::buildNotLoggedInMenu() const {
-  pSysTray->setIcon(themeManager.getDisconnectedTrayIcon());
-  pTrayMenu->clear();
+void TrayMenuManager::buildNotLoggedInMenu() {
   pTrayMenu->addAction(pLoginAction.get());
-  disposableConnectedMenuActions.push_back(pTrayMenu->addSeparator());
+  pTrayMenu->addSeparator();
   pTrayMenu->addAction(pShowHideWindow.get());
-  disposableConnectedMenuActions.push_back(pTrayMenu->addSeparator());
+  pTrayMenu->addSeparator();
   pTrayMenu->addAction(pQuitAction.get());
 }
 
 void TrayMenuManager::buildNotConnectedMenu(
-    const TailStatus &pTailStatus) const {
-  pSysTray->setIcon(themeManager.getDisconnectedTrayIcon());
-  pTrayMenu->clear();
+    const TailStatus &pTailStatus) {
   // Tailscale is already bringing the connection up, so Connect would do nothing
   const bool connecting = pTailStatus.backendState == "Starting" || pTailStatus.backendState == "Running";
   pTrayMenu->addAction(connecting ? pConnecting.get() : pConnect.get());
-  disposableConnectedMenuActions.push_back(pTrayMenu->addSeparator());
+  pTrayMenu->addSeparator();
 
   if (pTailStatus.user.id > 0)
     pThisDevice->setText(pTailStatus.user.loginName);
   pTrayMenu->addAction(pThisDevice.get());
-  auto *actions = pTrayMenu->addMenu(tr("Custom Actions"));
-  disposableMenus.push_back(actions);
+  auto *actions = acquireSubMenu(QStringLiteral("custom_actions"), tr("Custom Actions"));
+  pTrayMenu->addMenu(actions);
 
   actions->addAction(pRestartTailscale.get());
   actions->addAction(pRefreshLocalDns.get());
-  disposableConnectedMenuActions.push_back(pTrayMenu->addSeparator());
+  pTrayMenu->addSeparator();
   pTrayMenu->addAction(pShowHideWindow.get());
-  disposableConnectedMenuActions.push_back(pTrayMenu->addSeparator());
+  pTrayMenu->addSeparator();
   pTrayMenu->addAction(pQuitAction.get());
 
   buildAccountsMenu();
 }
 
 void TrayMenuManager::buildConnectedMenu(const TailStatus &pTailStatus) {
-  pSysTray->setIcon(themeManager.getConnectedTrayIcon());
-  pTrayMenu->clear();
   pTrayMenu->addAction(pConnected.get());
   pTrayMenu->addAction(pDisconnect.get());
 
-  disposableConnectedMenuActions.push_back(pTrayMenu->addSeparator());
+  pTrayMenu->addSeparator();
 
   pThisDevice->setText(pTailStatus.user.loginName);
   pTrayMenu->addAction(pThisDevice.get());
 
-  // Re-scan for custom scripts
-  scripts = pScriptManager->getDefinedScripts();
-
-  auto *netDevs = pTrayMenu->addMenu(tr("Network devices"));
-  disposableMenus.push_back(netDevs);
+  auto *netDevs = acquireSubMenu(QStringLiteral("network_devices"), tr("Network devices"));
+  pTrayMenu->addMenu(netDevs);
   for (const auto &dev : pTailStatus.peers) {
 
     // We do not want to show mullvad nodes in the network devices list at all.
@@ -175,7 +265,6 @@ void TrayMenuManager::buildConnectedMenu(const TailStatus &pTailStatus) {
       if (!dev.online) {
         auto *action = netDevs->addAction(name + tr(" (offline)"));
         action->setEnabled(false);
-        disposableConnectedMenuActions.push_back(action);
       } else {
         const auto &ipAddresses = dev.tailscaleIPs;
         QString ipStr;
@@ -184,10 +273,10 @@ void TrayMenuManager::buildConnectedMenu(const TailStatus &pTailStatus) {
           ipStr = " (" + ipAddresses.first() + ")";
         }
 
-        auto *deviceMenu = netDevs->addMenu(name + ipStr);
-        disposableMenus.push_back(deviceMenu);
+        auto *deviceMenu =
+            acquireSubMenu(QStringLiteral("device:") + dev.id, name + ipStr);
+        netDevs->addMenu(deviceMenu);
         auto *sendFileAction = deviceMenu->addAction(tr("Send file"));
-        disposableConnectedMenuActions.push_back(sendFileAction);
         connect(sendFileAction, &QAction::triggered, this, [this, name](bool) {
           QFileDialog dialog(nullptr, "Send file to " + name, QDir::homePath(),
                              "All files (*)");
@@ -208,16 +297,16 @@ void TrayMenuManager::buildConnectedMenu(const TailStatus &pTailStatus) {
           pTailRunner->sendFile(name, file, new QString(file));
         });
 
-        disposableConnectedMenuActions.push_back(deviceMenu->addSeparator());
+        deviceMenu->addSeparator();
 
-        auto *copyWithMenu = deviceMenu->addMenu(tr("Copy"));
-        disposableMenus.push_back(copyWithMenu);
+        auto *copyWithMenu =
+            acquireSubMenu(QStringLiteral("device_copy:") + dev.id, tr("Copy"));
+        deviceMenu->addMenu(copyWithMenu);
 
         const auto addCopyAction =
             [this, copyWithMenu, name](const QString &value,
                                        bool isIpAddress) {
               auto *valueMenu = copyWithMenu->addAction(value);
-              disposableConnectedMenuActions.push_back(valueMenu);
               connect(valueMenu, &QAction::triggered, this,
                       [this, value, name, isIpAddress](bool) {
                 QClipboard *clipboard = QApplication::clipboard();
@@ -246,14 +335,14 @@ void TrayMenuManager::buildConnectedMenu(const TailStatus &pTailStatus) {
 
         if (!scripts.isEmpty() && !dev.tailscaleIPs.isEmpty()) {
 
-          auto *scriptsMenu = deviceMenu->addMenu(tr("Scriptable Actions"));
-          disposableMenus.push_back(scriptsMenu);
+          auto *scriptsMenu = acquireSubMenu(
+              QStringLiteral("device_scripts:") + dev.id, tr("Scriptable Actions"));
+          deviceMenu->addMenu(scriptsMenu);
 
           const auto &ip = dev.tailscaleIPs.first();
           for (const auto &script : scripts) {
             QFileInfo fileInfo(script);
             QAction *fileAction = scriptsMenu->addAction(fileInfo.baseName());
-            disposableConnectedMenuActions.push_back(fileAction);
             auto dnsName = dev.dnsName;
             connect(fileAction, &QAction::triggered, this,
                     [fileInfo, ip, dnsName]() {
@@ -280,12 +369,11 @@ void TrayMenuManager::buildConnectedMenu(const TailStatus &pTailStatus) {
 
   // Tail drives
   if (settings.tailDriveEnabled()) {
-    auto *drives = pTrayMenu->addMenu(tr("Drives"));
-    disposableMenus.push_back(drives);
+    auto *drives = acquireSubMenu(QStringLiteral("drives"), tr("Drives"));
+    pTrayMenu->addMenu(drives);
     if (!pTailStatus.drivesConfigured && pTailStatus.drives.count() < 1) {
       auto *action =
           drives->addAction(tr("Not configured, click to configure"));
-      disposableConnectedMenuActions.push_back(action);
       connect(action, &QAction::triggered, this, [this](bool) {
         // Open help link in browser
         QDesktopServices::openUrl(
@@ -294,7 +382,6 @@ void TrayMenuManager::buildConnectedMenu(const TailStatus &pTailStatus) {
     } else {
 #if defined(DAVFS_ENABLED)
       auto *addAction = drives->addAction(tr("Add drive"));
-      disposableConnectedMenuActions.push_back(addAction);
       connect(addAction, &QAction::triggered, this, [this](bool) {
         ManageDriveWindow wnd(TailDriveInfo{},
                               reinterpret_cast<QWidget *>(this->parent()));
@@ -305,7 +392,6 @@ void TrayMenuManager::buildConnectedMenu(const TailStatus &pTailStatus) {
       });
 
       auto *mountAction = drives->addAction(tr("Mount remote drives"));
-      disposableConnectedMenuActions.push_back(mountAction);
       connect(mountAction, &QAction::triggered, this, [this](bool) {
         static QString remote(KnownValues::tailDavFsUrl);
         static QString fsType("davfs");
@@ -326,15 +412,14 @@ void TrayMenuManager::buildConnectedMenu(const TailStatus &pTailStatus) {
       });
 
       if (pTailStatus.drives.count() > 0) {
-        disposableConnectedMenuActions.push_back(drives->addSeparator());
+        drives->addSeparator();
       }
 
       for (const auto &drive : pTailStatus.drives) {
-        auto *driveMenu = drives->addMenu(drive.name);
-        disposableMenus.push_back(driveMenu);
+        auto *driveMenu = acquireSubMenu(QStringLiteral("drive:") + drive.name, drive.name);
+        drives->addMenu(driveMenu);
 
         auto *renameAction = driveMenu->addAction(tr("Rename"));
-        disposableConnectedMenuActions.push_back(renameAction);
         connect(renameAction, &QAction::triggered, this, [this, drive](bool) {
           ManageDriveWindow wnd(drive,
                                 reinterpret_cast<QWidget *>(this->parent()));
@@ -348,14 +433,12 @@ void TrayMenuManager::buildConnectedMenu(const TailStatus &pTailStatus) {
         });
 
         auto *removeAction = driveMenu->addAction(tr("Stop Sharing"));
-        disposableConnectedMenuActions.push_back(removeAction);
         connect(removeAction, &QAction::triggered, this,
                 [this, drive](bool) { pTailRunner->removeDrive(drive); });
 
-        disposableConnectedMenuActions.push_back(driveMenu->addSeparator());
+        driveMenu->addSeparator();
 
         auto *openAction = driveMenu->addAction(tr("Open in file manager"));
-        disposableConnectedMenuActions.push_back(openAction);
         connect(openAction, &QAction::triggered, this, [this, drive](bool) {
           QDesktopServices::openUrl(
               QUrl::fromLocalFile(QDir::toNativeSeparators(drive.path)));
@@ -365,17 +448,17 @@ void TrayMenuManager::buildConnectedMenu(const TailStatus &pTailStatus) {
     }
   }
 
-  disposableConnectedMenuActions.push_back(pTrayMenu->addSeparator());
+  pTrayMenu->addSeparator();
 
-  auto *actions = pTrayMenu->addMenu(tr("Custom Actions"));
-  disposableMenus.push_back(actions);
+  auto *actions = acquireSubMenu(QStringLiteral("custom_actions"), tr("Custom Actions"));
+  pTrayMenu->addMenu(actions);
   actions->addAction(pRestartTailscale.get());
   actions->addAction(pRefreshLocalDns.get());
 
-  disposableConnectedMenuActions.push_back(pTrayMenu->addSeparator());
+  pTrayMenu->addSeparator();
 
-  auto *exitNodes = pTrayMenu->addMenu(tr("Exit nodes"));
-  disposableMenus.push_back(exitNodes);
+  auto *exitNodes = acquireSubMenu(QStringLiteral("exit_nodes"), tr("Exit nodes"));
+  pTrayMenu->addMenu(exitNodes);
 
   exitNodes->addAction(pExitNodeNone.get());
 
@@ -399,7 +482,6 @@ void TrayMenuManager::buildConnectedMenu(const TailStatus &pTailStatus) {
       }
 
       auto *action = exitNodes->addAction(name);
-      disposableConnectedMenuActions.push_back(action);
 
       action->setCheckable(true);
       action->setChecked(dev.exitNode);
@@ -430,21 +512,24 @@ void TrayMenuManager::buildConnectedMenu(const TailStatus &pTailStatus) {
   }
 
   if (hasMullvadNodes) {
-    disposableConnectedMenuActions.push_back(exitNodes->addSeparator());
+    exitNodes->addSeparator();
 
-    auto *mullvadExitNodes = exitNodes->addMenu(tr("Mullvad Exit Nodes"));
-    disposableMenus.push_back(mullvadExitNodes);
+    auto *mullvadExitNodes =
+        acquireSubMenu(QStringLiteral("mullvad_exit_nodes"), tr("Mullvad Exit Nodes"));
+    exitNodes->addMenu(mullvadExitNodes);
 
     auto mapByCountryAndCity = pTailStatus.getMullvadExitNodesByCountry();
 
     for (const auto &country : mapByCountryAndCity.keys()) {
       const auto &countryMap = mapByCountryAndCity[country];
-      auto *countryMenu = mullvadExitNodes->addMenu(country);
-      disposableMenus.push_back(countryMenu);
+      auto *countryMenu =
+          acquireSubMenu(QStringLiteral("mullvad_country:") + country, country);
+      mullvadExitNodes->addMenu(countryMenu);
 
       for (const auto &city : countryMap.keys()) {
-        auto cityMenu = countryMenu->addMenu(city);
-        disposableMenus.push_back(cityMenu);
+        auto *cityMenu = acquireSubMenu(
+            QStringLiteral("mullvad_city:") + country + QLatin1Char('\x1f') + city, city);
+        countryMenu->addMenu(cityMenu);
 
         const auto &peers = countryMap[city];
         for (const auto &peer : peers) {
@@ -457,7 +542,6 @@ void TrayMenuManager::buildConnectedMenu(const TailStatus &pTailStatus) {
           }
 
           auto *action = cityMenu->addAction(dnsName);
-          disposableConnectedMenuActions.push_back(action);
 
           action->setCheckable(true);
           action->setChecked(peer.exitNode);
@@ -489,10 +573,9 @@ void TrayMenuManager::buildConnectedMenu(const TailStatus &pTailStatus) {
     }
   }
 
-  disposableConnectedMenuActions.push_back(exitNodes->addSeparator());
+  exitNodes->addSeparator();
 
   QAction *runExitNode = exitNodes->addAction(tr("Run as exit node"));
-  disposableConnectedMenuActions.push_back(runExitNode);
 
   runExitNode->setCheckable(true);
   runExitNode->setChecked(settings.advertiseAsExitNode());
@@ -504,7 +587,6 @@ void TrayMenuManager::buildConnectedMenu(const TailStatus &pTailStatus) {
 
   QAction *exitNodeAllowNwAccess =
       exitNodes->addAction(tr("Allow local network access"));
-  disposableConnectedMenuActions.push_back(exitNodeAllowNwAccess);
 
   exitNodeAllowNwAccess->setCheckable(true);
   exitNodeAllowNwAccess->setChecked(settings.exitNodeAllowLanAccess());
@@ -516,20 +598,16 @@ void TrayMenuManager::buildConnectedMenu(const TailStatus &pTailStatus) {
             pTailRunner->start();
           });
 
-  disposableConnectedMenuActions.push_back(pTrayMenu->addSeparator());
+  pTrayMenu->addSeparator();
   pTrayMenu->addAction(pShowHideWindow.get());
-  disposableConnectedMenuActions.push_back(pTrayMenu->addSeparator());
+  pTrayMenu->addSeparator();
   pTrayMenu->addAction(pQuitAction.get());
 
   buildAccountsMenu();
 }
 
-void TrayMenuManager::buildAccountsMenu() const {
-  if (pThisDevice->menu() == nullptr) {
-    pThisDevice->setMenu(new QMenu());
-  }
-
-  pThisDevice->menu()->clear();
+void TrayMenuManager::buildAccountsMenu() {
+  pAccountsMenu->clear();
   for (const auto &acc : accounts) {
     const bool isActive = acc.account.endsWith('*');
     auto accountName = acc.account;
@@ -538,12 +616,10 @@ void TrayMenuManager::buildAccountsMenu() const {
       pThisDevice->setText(accountName);
     }
 
-    auto accountAction = new QAction(acc.tailnet + " (" + accountName + ")");
-    disposableConnectedMenuActions.push_back(accountAction);
+    auto *accountAction =
+        pAccountsMenu->addAction(acc.tailnet + " (" + accountName + ")");
     accountAction->setCheckable(true);
     accountAction->setChecked(isActive);
-
-    pThisDevice->menu()->addAction(accountAction);
     accountAction->setData(acc.id);
     connect(accountAction, &QAction::triggered, this,
             [this, accountAction](bool) {

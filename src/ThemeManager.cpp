@@ -32,16 +32,28 @@ bool ThemeManager::isDarkMode() const {
 
 QIcon ThemeManager::getConnectedTrayIcon() const {
   if (isDarkMode()) {
-    return QIcon(":/tray/dark-on");
+    if (darkOnIcon.isNull()) {
+      darkOnIcon = QIcon(":/tray/dark-on");
+    }
+    return darkOnIcon;
   }
 
-  return QIcon(":/tray/light-on");
+  if (lightOnIcon.isNull()) {
+    lightOnIcon = QIcon(":/tray/light-on");
+  }
+  return lightOnIcon;
 }
 
 QIcon ThemeManager::getDisconnectedTrayIcon() const {
   if (isDarkMode()) {
-    return QIcon(":/tray/dark-off");
+    if (darkOffIcon.isNull()) {
+      darkOffIcon = QIcon(":/tray/dark-off");
+    }
+    return darkOffIcon;
   }
 
-  return QIcon(":/tray/light-off");
+  if (lightOffIcon.isNull()) {
+    lightOffIcon = QIcon(":/tray/light-off");
+  }
+  return lightOffIcon;
 }

@@ -105,6 +105,9 @@ if (TARGET tail-tray)
         ../src/DnsSettingsDlg.cpp
         ../src/DnsSettingsDlg.h
         ../src/DnsSettingsDlg.ui
+        ../src/CustomControlServerDlg.cpp
+        ../src/CustomControlServerDlg.h
+        ../src/CustomControlServerDlg.ui
         ../src/IpnWatcher.cpp
         ../src/IpnWatcher.h
         ../src/PleaseWaitDlg.cpp

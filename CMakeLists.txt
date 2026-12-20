@@ -98,6 +98,9 @@ set(PROJECT_SOURCES
     src/DnsSettingsDlg.h
     src/DnsSettingsDlg.cpp
     src/DnsSettingsDlg.ui
+    src/CustomControlServerDlg.h
+    src/CustomControlServerDlg.cpp
+    src/CustomControlServerDlg.ui
     src/IpnWatcher.cpp
     src/IpnWatcher.h
     src/SingleApplicationImpl.h

@@ -47,6 +47,9 @@ public:
     [[nodiscard]] QString preferedTheme() const;
     void preferedTheme(const QString& theme);
 
+    [[nodiscard]] QString adminConsoleUrl() const;
+    void adminConsoleUrl(const QString& url);
+
 private:
     QSettings settings;
 };

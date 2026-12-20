@@ -110,3 +110,11 @@ QString TailSettings::preferedTheme() const {
 void TailSettings::preferedTheme(const QString& theme) {
     settings.setValue("preferedTheme", theme);
 }
+
+QString TailSettings::adminConsoleUrl() const {
+    return settings.value("adminConsoleUrl", "").toString();
+}
+
+void TailSettings::adminConsoleUrl(const QString& url) {
+    settings.setValue("adminConsoleUrl", url);
+}

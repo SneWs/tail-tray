@@ -8,6 +8,7 @@
 #include <QDesktopServices>
 #include <QUrl>
 #include <QInputDialog>
+#include <QMessageBox>
 #include <QDir>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -17,6 +18,7 @@
 #include "./ui_MainWindow.h"
 #include "MainWindow.h"
 #include "models/Models.h"
+#include "CustomControlServerDlg.h"
 
 AccountsTabUiManager::AccountsTabUiManager(Ui::MainWindow* u, TailRunner* runner, QObject* parent)
     : QObject(parent)
@@ -33,7 +35,14 @@ AccountsTabUiManager::AccountsTabUiManager(Ui::MainWindow* u, TailRunner* runner
     ui->btnAddAccount->setMenu(pAddAccountButtonMenu.get());
 
     connect(ui->btnAdminConsole, &QPushButton::clicked, this, [this]() {
-            QDesktopServices::openUrl(QUrl("https://login.tailscale.com/admin"));
+            QString url = settings.adminConsoleUrl();
+            
+            // Fallback to default if not set
+            if (url.isEmpty()) {
+                url = "https://login.tailscale.com/admin";
+            }
+            
+            QDesktopServices::openUrl(QUrl(url));
         }
     );
 
@@ -70,12 +79,21 @@ AccountsTabUiManager::AccountsTabUiManager(Ui::MainWindow* u, TailRunner* runner
 
     connect(addWithCustomUrl, &QAction::triggered, this, [this]() {
             auto* wnd = dynamic_cast<MainWindow*>(this->parent());
-            bool ok = false;
-            QString url = QInputDialog::getText(wnd, tr("Custom Control Server URL"),
-                tr("URL:"), QLineEdit::Normal, "https://", &ok);
 
-            if (ok && !url.isEmpty()) {
-                pTailRunner->login(url);
+            CustomControlServerDlg dlg(wnd);
+            if (dlg.exec() == QDialog::Accepted) {
+                QString controlUrl = dlg.controlServerUrl();
+
+                if (!controlUrl.isEmpty()) {
+                    // Save the admin console URL
+                    QString adminUrl = dlg.adminConsoleUrl();
+                    if (!adminUrl.isEmpty()) {
+                        settings.adminConsoleUrl(adminUrl);
+                    }
+
+                    // Proceed with login
+                    pTailRunner->login(controlUrl);
+                }
             }
         }
     );
@@ -101,6 +119,11 @@ AccountsTabUiManager::AccountsTabUiManager(Ui::MainWindow* u, TailRunner* runner
             ui->btnLogout->setVisible(true);
             ui->btnReAuthenticate->setVisible(true);
             ui->btnAdminConsole->setVisible(true);
+            
+            // Only show "Edit Control Server" if using a custom control server
+            bool hasCustomControlServer = !settings.adminConsoleUrl().isEmpty();
+            ui->btnEditControlServer->setVisible(hasCustomControlServer);
+            
             ui->btnSwitchToAccount->setVisible(false);
         }
         else {
@@ -114,6 +137,7 @@ AccountsTabUiManager::AccountsTabUiManager(Ui::MainWindow* u, TailRunner* runner
             ui->btnAdminConsole->setVisible(false);
 			ui->btnLogout->setVisible(false);
 			ui->btnReAuthenticate->setVisible(false);
+			ui->btnEditControlServer->setVisible(false);
             ui->btnSwitchToAccount->setVisible(true);
         }
     });
@@ -128,7 +152,46 @@ AccountsTabUiManager::AccountsTabUiManager(Ui::MainWindow* u, TailRunner* runner
         pTailRunner->switchAccount(accountId);
     });
 
+    connect(ui->btnEditControlServer, &QPushButton::clicked, this, [this]() {
+        auto* wnd = dynamic_cast<MainWindow*>(this->parent());
+
+        CustomControlServerDlg dlg(wnd);
+        
+        // Pre-fill with current settings if available
+        QString currentAdminUrl = settings.adminConsoleUrl();
+        if (!currentAdminUrl.isEmpty()) {
+            dlg.setAdminConsoleUrl(currentAdminUrl);
+            
+            // Try to extract control server URL from admin URL (remove /admin suffix)
+            if (currentAdminUrl.endsWith("/admin")) {
+                QString controlUrl = currentAdminUrl.chopped(6); // Remove "/admin"
+                dlg.setControlServerUrl(controlUrl);
+            }
+        }
+
+        if (dlg.exec() == QDialog::Accepted) {
+            QString controlUrl = dlg.controlServerUrl();
+
+            if (!controlUrl.isEmpty()) {
+                // Save the admin console URL
+                QString adminUrl = dlg.adminConsoleUrl();
+                if (!adminUrl.isEmpty()) {
+                    settings.adminConsoleUrl(adminUrl);
+                }
+
+                // Note: We can't actually change the control server for an existing account
+                // without logging out and back in. For now, we just save the admin URL.
+                QMessageBox::information(wnd, 
+                    tr("Control Server Configuration"),
+                    tr("The admin console URL has been updated.\n\n"
+                       "Note: To change the control server itself, you will need to\n"
+                       "logout and login again with the new control server URL."));
+            }
+        }
+    });
+
     ui->btnSwitchToAccount->setVisible(false);
+    ui->btnEditControlServer->setVisible(false);
 }
 
 void AccountsTabUiManager::onAccountsListed(const QList<TailAccountInfo>& foundAccounts) {

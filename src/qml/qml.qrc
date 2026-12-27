@@ -1,0 +1,13 @@
+<RCC>
+    <qresource prefix="/qml">
+        <file alias="Theme.qml">Theme.qml</file>
+        <file alias="MainWindow.qml">MainWindow.qml</file>
+        <file alias="AccountPage.qml">AccountPage.qml</file>
+        <file alias="SettingsPage.qml">SettingsPage.qml</file>
+        <file alias="TailDrivePage.qml">TailDrivePage.qml</file>
+        <file alias="DevicesPage.qml">DevicesPage.qml</file>
+        <file alias="NetworkStatusPage.qml">NetworkStatusPage.qml</file>
+        <file alias="UiSettingsPage.qml">UiSettingsPage.qml</file>
+        <file alias="AboutPage.qml">AboutPage.qml</file>
+    </qresource>
+</RCC>

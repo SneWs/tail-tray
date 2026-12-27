@@ -73,7 +73,8 @@ int main(int argc, char** argv) {
     }
 
     MainWindow w;
-    QObject::connect(&a, &SingleApplicationImpl::activationRequested, &w, &MainWindow::showWindow);
+    QObject::connect(&a, &SingleApplicationImpl::activationRequested, &w, [&w]() { w.showWindow(); });
+
 
 	// HACK: Workaround to make sure that the tray icon is updated correctly when style/theme changes
     {

@@ -6,6 +6,7 @@
 #include "Paths.h"
 
 #include <QByteArray>
+#include <QApplication>
 #include <QCoreApplication>
 #include <QDesktopServices>
 #include <QDir>
@@ -14,8 +15,6 @@
 #include <QMessageBox>
 #include <QSettings>
 #include <QShowEvent>
-#include <QComboBox>
-#include <QTreeWidget>
 #include <QClipboard>
 #include <memory>
 
@@ -24,6 +23,10 @@
 #include "KnownValues.h"
 
 #include "ThemeManager.h"
+
+#include <QQmlContext>
+#include <QQuickWidget>
+#include <QVBoxLayout>
 
 namespace {
 #if defined(WINDOWS_BUILD)
@@ -88,8 +91,6 @@ namespace {
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
-    , ui(std::make_unique<Ui::MainWindow>())
-    , accountsTabUi(nullptr)
     , pTrayManager(nullptr)
     , pCurrentExecution(nullptr)
     , pLoginInProgressDlg(nullptr)
@@ -99,46 +100,17 @@ MainWindow::MainWindow(QWidget *parent)
     , eCurrentState(TailState::NoAccount), settings(this)
     , isFixingOperator(false) {
 
-    ui->setupUi(this);
-
     pCurrentExecution = std::make_unique<TailRunner>(settings, this);
-    accountsTabUi = std::make_unique<AccountsTabUiManager>(ui.get(), pCurrentExecution.get(), this);
     pScriptManager = std::make_unique<ScriptManager>(settings, this);
     pTrayManager = std::make_unique<TrayMenuManager>(settings, pCurrentExecution.get(), themeManager, pScriptManager.get(), this);
     pNotificationsManager = std::make_unique<NotificationsManager>(pTrayManager.get(), this);
-    pDevicesTabManager = std::make_unique<DevicesTabUiManager>(pCurrentExecution.get(), ui.get(), this);
 
-    // Remove the tail drive tab by default
-    ui->tabWidget->removeTab(2);
+    setupQuickWidget();
 
-// Davfs or not
 #if defined(DAVFS_ENABLED)
-    pTailDriveUiManager = std::make_unique<TailDriveUiManager>(
-        ui.get(), pCurrentExecution.get(), this);
-
-    // Make sure to adjust tail drive based on the check state
-    if (settings.tailDriveEnabled()) {
-        ui->tabWidget->insertTab(3, ui->tabTailDrive,
-                                 QIcon::fromTheme("drive-removable-media"),
-                                 "Tail Drive");
-    }
-
     connect(pCurrentExecution.get(), &TailRunner::driveListed, this,
             &MainWindow::drivesListed);
-#else
-    settings.tailDriveEnabled(false);
-    ui->chkUseTailDrive->setChecked(false);
-    ui->chkUseTailDrive->setVisible(false);
-    ui->lblTailDrive->setVisible(false);
-    ui->tailDriveLayoutRow->parentWidget()->layout()->removeItem(
-        ui->tailDriveLayoutRow);
 #endif
-
-    connect(ui->btnSelectTailFileDefaultSaveLocation, &QPushButton::clicked, this,
-            &MainWindow::onShowTailFileSaveLocationPicker);
-
-    connect(ui->btnSelectTailScripFileSaveLocation, &QPushButton::clicked, this,
-            &MainWindow::onShowTailScriptFileSaveLocationPicker);
 
     connect(pCurrentExecution.get(), &TailRunner::tailscaleIsInstalled, this,
             &MainWindow::tailscaleIsInstalled);
@@ -168,15 +140,10 @@ MainWindow::MainWindow(QWidget *parent)
     connect(pIpnWatcher.get(), &IpnWatcher::eventReceived, this,
             &MainWindow::onIpnEvent);
 
-    connect(ui->btnAdvertiseRoutes, &QPushButton::clicked, this,
-            &MainWindow::showAdvertiseRoutesDialog);
-    connect(ui->btnTailscaleDnsSettings, &QPushButton::clicked, this,
-            &MainWindow::showDnsSettingsDialog);
-
     connect(pTrayManager.get(), &TrayMenuManager::ipAddressCopiedToClipboard,
             this, &MainWindow::ipAddressCopiedToClipboard);
 
-    connect(pDevicesTabManager.get(), &DevicesTabUiManager::ipAddressCopiedToClipboard,
+    connect(deviceAdapter.get(), &QmlDeviceAdapter::ipAddressCopiedToClipboard,
             this, &MainWindow::ipAddressCopiedToClipboard);
 
     changeToState(TailState::NotLoggedIn);
@@ -186,59 +153,73 @@ MainWindow::MainWindow(QWidget *parent)
     // bootstrap the rest of the flow.
     pCurrentExecution->checkIfInstalled();
 
-    connect(ui->btnSettingsClose, &QPushButton::clicked, this,
+    connect(tabController.get(), &QmlTabController::closeRequested, this,
             &MainWindow::settingsClosed);
 
     // Make sure the settings tab is selected by default
-    ui->tabWidget->setCurrentIndex(1);
+    tabController->setCurrentTab("settings");
 
-    // Disable Tailnet lock UI for now
-    ui->lblTailnetLockStatus->setEnabled(false);
-    ui->lblTailnetLockTitle->setEnabled(false);
-    ui->btnManageTailnetLocks->setEnabled(false);
+#if defined(DAVFS_ENABLED)
+    // The Tail Drive tab is only reachable when it has been enabled, as the old
+    // insertTab() logic did. The adapter itself follows the daemon state below.
+    if (settings.tailDriveEnabled()) {
+        tailDriveAdapter->stateChangedTo(pTailStatus);
+    }
+#endif
 
     // Script manager hooks
     connect(pScriptManager.get(), &ScriptManager::availableScriptsChanged, this,
             &MainWindow::onScriptManagerScriptsChanged);
 
-    // Theme overrides
-    ui->drpThemes->addItem("Follow System", "");
-    ui->drpThemes->addItem("Dark", "dark");
-    ui->drpThemes->addItem("Light", "light");
-    ui->drpThemes->setCurrentIndex(0);
-    connect(ui->drpThemes, &QComboBox::currentIndexChanged, this,
-        [this](int index) {
-            auto theme = ui->drpThemes->currentData().toString();
-            qDebug() << "Theme override selected: " << theme;
-            settings.preferedTheme(theme);
-            themeManager.setOverride(theme);
-            changeToState(eCurrentState);
-        }
-    );
+    // Theme override: the UI settings page writes through QmlSettingsAdapter and
+    // then asks for a refresh here, as the combo handler did.
+    connect(settingsAdapter.get(), &QmlSettingsAdapter::changed, this, [this]() {
+        const auto theme = settings.preferedTheme();
+        qDebug() << "Theme override selected: " << theme;
+        themeManager.setOverride(theme);
+        changeToState(eCurrentState);
+        syncSettingsToUi();
+    });
 
-    // Theme Settings / UI Settings
     const auto preferedTheme = settings.preferedTheme();
     if (preferedTheme.length() > 1) {
         // We have a override
-        if (preferedTheme == "light") {
-            ui->drpThemes->setCurrentIndex(2);
-        }
-        else {
-            ui->drpThemes->setCurrentIndex(1);
-        }
-
         themeManager.setOverride(preferedTheme);
     }
 
-#if defined(WINDOWS_BUILD)
-    // On windows this looks like crap, so don't use it
-    ui->twNetworkStatus->setAlternatingRowColors(false);
+    pScriptManager->tryInstallWatcher();
+}
+
+void MainWindow::setupQuickWidget() {
+    appAdapter = std::make_unique<QmlAppAdapter>(this);
+    settingsAdapter = std::make_unique<QmlSettingsAdapter>(settings, this);
+    accountAdapter = std::make_unique<QmlAccountAdapter>(pCurrentExecution.get(), this);
+    deviceAdapter = std::make_unique<QmlDeviceAdapter>(pCurrentExecution.get(), this);
+    networkStatusAdapter = std::make_unique<QmlNetworkStatusAdapter>(this);
+    themeAdapter = std::make_unique<QmlThemeAdapter>(themeManager, this);
+    tabController = std::make_unique<QmlTabController>(this);
+#if defined(DAVFS_ENABLED)
+    tailDriveAdapter = std::make_unique<QmlTailDriveAdapter>(pCurrentExecution.get(), this);
 #endif
 
-    pScriptManager->tryInstallWatcher();
+    quickWidget = new QQuickWidget(this);
 
-    // Tag version from build
-    ui->lblVersionNumberTailTray->setText(tr("Version ") + TAIL_TRAY_VERSION);
+    auto* context = quickWidget->rootContext();
+    context->setContextProperty("appAdapter", appAdapter.get());
+    context->setContextProperty("settingsAdapter", settingsAdapter.get());
+    context->setContextProperty("accountAdapter", accountAdapter.get());
+    context->setContextProperty("deviceAdapter", deviceAdapter.get());
+    context->setContextProperty("networkStatusAdapter", networkStatusAdapter.get());
+    context->setContextProperty("themeAdapter", themeAdapter.get());
+    context->setContextProperty("tabController", tabController.get());
+#if defined(DAVFS_ENABLED)
+    context->setContextProperty("tailDriveAdapter", tailDriveAdapter.get());
+#endif
+
+    quickWidget->setResizeMode(QQuickWidget::SizeRootObjectToView);
+    quickWidget->setSource(QUrl("qrc:/qml/MainWindow.qml"));
+
+    centralWidget()->layout()->addWidget(quickWidget);
 }
 
 void MainWindow::shutdown() const {
@@ -263,17 +244,17 @@ void MainWindow::showWindow() {
 }
 
 void MainWindow::showSettingsTab() {
-    ui->tabWidget->setCurrentIndex(1);
+    tabController->setCurrentTab("settings");
     showWindow();
 }
 
 void MainWindow::showAccountsTab() {
-    ui->tabWidget->setCurrentIndex(0);
+    tabController->setCurrentTab("account");
     showWindow();
 }
 
 void MainWindow::showNetworkStatusTab() {
-    ui->tabWidget->setCurrentIndex(2);
+    tabController->setCurrentTab("networkStatus");
     showWindow();
 }
 
@@ -338,24 +319,6 @@ void MainWindow::settingsReadyToRead() {
     // qDebug() << "Allow Exit node LAN Access: " <<
     // tailscalePrefs->exitNodeAllowLANAccess;
     auto isExitNode = tailscalePrefs.isExitNode();
-    // if (isExitNode) {
-    //     qDebug() << "Advertise routes (We are exit node and advertising)";
-    //     for (const auto& r : tailscalePrefs->advertiseRoutes)
-    //         qDebug() << "\tRoute " << r;
-    // }
-
-    // qDebug() << "Exit node Id: " << tailscalePrefs->exitNodeId;
-    //  if (!tailscalePrefs->exitNodeId.isEmpty()) {
-    //      if (pTailStatus != nullptr && pTailStatus->peers.count() > 0) {
-    //          for (const auto& p : pTailStatus->peers) {
-    //              if (p->id == tailscalePrefs->exitNodeId) {
-    //                  qDebug() << "\tExit node by name: " <<
-    //                  p->getShortDnsName();
-    //              }
-    //          }
-    //      }
-    //  }
-    //  qDebug() << "Exit node Ip: " << tailscalePrefs->exitNodeIp;
 
 #if defined(WINDOWS_BUILD)
     // qDebug() << "Notepad URLs: " << tailscalePrefs->notepadURLs;
@@ -417,8 +380,8 @@ void MainWindow::onAccountsListed(const QList<TailAccountInfo> &foundAccounts) {
     pTrayManager->onAccountsListed(foundAccounts);
     pTrayManager->stateChangedTo(eCurrentState, pTailStatus);
 
-    accountsTabUi->onAccountsListed(foundAccounts);
-    accountsTabUi->onTailStatusChanged(pTailStatus);
+    accountAdapter->onAccountsListed(foundAccounts);
+    accountAdapter->onTailStatusChanged(pTailStatus);
 }
 
 void MainWindow::onCommandError(const QString &error, bool isSudoRequired) {
@@ -592,8 +555,10 @@ void MainWindow::drivesListed(const QList<TailDriveInfo> &drives, bool error,
         QMessageBox::information(nullptr, tr("Tail Drive - Error"),
                                  tr("Tail drives needs to be enabled in ACL. "
                                     "Please go to the admin dashboard.\n\n") +
-                                     errorMsg,
+                                      errorMsg,
                                  QMessageBox::Ok);
+
+        tailDriveAdapter->drivesConfiguredChanged(false);
 
         return; // Nothing more to do here
     }
@@ -607,7 +572,8 @@ void MainWindow::drivesListed(const QList<TailDriveInfo> &drives, bool error,
     pTrayManager->stateChangedTo(eCurrentState, pTailStatus);
 
     // And the UI for it
-    pTailDriveUiManager->stateChangedTo(eCurrentState, pTailStatus);
+    tailDriveAdapter->drivesConfiguredChanged(true);
+    tailDriveAdapter->stateChangedTo(pTailStatus);
 }
 #endif
 
@@ -655,124 +621,12 @@ void MainWindow::onTailnetFileReceived(const QString& filePath) const {
                                                 file);
 }
 
-void MainWindow::onShowTailFileSaveLocationPicker() {
-    QFileDialog dlg(this, tr("Select folder"),
-                    ui->txtTailFilesDefaultSavePath->text());
-    dlg.setFileMode(QFileDialog::FileMode::Directory);
-    dlg.setAcceptMode(QFileDialog::AcceptMode::AcceptOpen);
-    dlg.setOption(QFileDialog::Option::ShowDirsOnly, true);
-
-    auto result = dlg.exec();
-    if (result == QFileDialog::Accepted) {
-        const auto &selection = dlg.selectedFiles();
-        ui->txtTailFilesDefaultSavePath->setText(selection.first().trimmed());
-        settings.tailFilesDefaultSavePath(selection.first().trimmed());
-    }
-
-    startListeningForIncomingFiles();
-}
-
-void MainWindow::onShowTailScriptFileSaveLocationPicker() {
-    QFileDialog dlg(this, tr("Select folder"),
-                    ui->txtTailScriptFilesSavePath->text());
-    dlg.setFileMode(QFileDialog::FileMode::Directory);
-    dlg.setAcceptMode(QFileDialog::AcceptMode::AcceptOpen);
-    dlg.setOption(QFileDialog::Option::ShowDirsOnly, true);
-
-    const auto result = dlg.exec();
-    if (result == QFileDialog::Accepted) {
-        const auto &selection = dlg.selectedFiles();
-        ui->txtTailScriptFilesSavePath->setText(selection.first().trimmed());
-        settings.tailScriptFilesSavePath(selection.first().trimmed());
-    }
-
-    startListeningForIncomingFiles();
-}
-
-namespace {
-    QList<QTableWidgetItem *> netCheckWidgetItems{};
-
-    void cleanupDisposableNetCheckWidgetItems() {
-        for (auto *wi : netCheckWidgetItems) {
-            delete wi;
-        }
-        netCheckWidgetItems.clear();
-    }
-} // namespace
-
 void MainWindow::netCheckCompleted(
     bool success, const QMap<QString, QString> &results,
     QList<QPair<QString, float>> &latencies) const {
-    cleanupDisposableNetCheckWidgetItems();
-
-    ui->twNetworkStatus->clear();
-    ui->twNetworkStatus->setColumnCount(2);
-    ui->twNetworkStatus->setHorizontalHeaderLabels(QStringList() << tr("Property")
-                                                                 << tr("Value"));
-    ui->twNetworkStatus->setRowCount(
-        static_cast<int>(results.count() + latencies.count() + 1));
-
-    // For latencies, we want to sort on lowest latencies first
-    // Sort the list based on the second element (the value)
-    std::sort(latencies.begin(), latencies.end(),
-              [](const QPair<QString, float> &a, const QPair<QString, float> &b) {
-                  return a.second < b.second;
-              });
-
-    int i = 0;
-    for (auto it = results.begin(); it != results.end(); ++it) {
-        const auto &key = it.key();
-        const auto &value = it.value();
-        auto *w1 = new QTableWidgetItem(key);
-        auto *w2 = new QTableWidgetItem(value);
-        netCheckWidgetItems.push_back(w1);
-        netCheckWidgetItems.push_back(w2);
-
-        ui->twNetworkStatus->setItem(i, 0, w1);
-        ui->twNetworkStatus->setItem(i, 1, w2);
-
-        if (key == "Nearest DERP") {
-            // Find the DERP Latency
-            for (const auto &derp : latencies) {
-                if (derp.first == value) {
-                    ui->twNetworkStatus->item(i, 1)->setText(
-                        value + " (" + QString::number(derp.second) + "ms)");
-                    break;
-                }
-            }
-        }
-
-        ++i;
-    }
-
-    // Add DERP header
-    auto *w1 = new QTableWidgetItem("DERP Latencies");
-    auto *w2 = new QTableWidgetItem("");
-    netCheckWidgetItems.push_back(w1);
-    netCheckWidgetItems.push_back(w2);
-
-    ui->twNetworkStatus->setItem(i, 0, w1);
-    ui->twNetworkStatus->setItem(i, 1, w2);
-    ++i;
-
-    for (auto it = latencies.begin(); it != latencies.end(); ++it) {
-        const auto &key = it->first;
-        const auto &value = it->second;
-        w1 = new QTableWidgetItem(key);
-        netCheckWidgetItems.push_back(w1);
-        ui->twNetworkStatus->setItem(i, 0, w1);
-
-        QString val;
-        if (value >= 999999)
-            val = "-";
-        else
-            val = QString::number(value) + "ms";
-
-        w2 = new QTableWidgetItem(val);
-        netCheckWidgetItems.push_back(w2);
-        ui->twNetworkStatus->setItem(i, 1, w2);
-        ++i;
-    }
+    // The adapter sorts the latencies and annotates "Nearest DERP", as the widget
+    // table did.
+    networkStatusAdapter->netCheckCompleted(results, latencies);
 }
 
 void MainWindow::showAdvertiseRoutesDialog() const {
@@ -787,14 +641,17 @@ void MainWindow::showAdvertiseRoutesDialog() const {
 
     const auto &routes = dlg.getDefinedRoutes();
     pCurrentExecution->advertiseRoutes(routes);
+
+    syncSettingsToUi();
 }
 
 void MainWindow::showDnsSettingsDialog() const {
-    DnsSettingsDlg dlg(pDnsStatus, ui->chkUseTailscaleDns->isChecked());
+    DnsSettingsDlg dlg(pDnsStatus, settings.useTailscaleDns());
     dlg.setWindowIcon(windowIcon());
     dlg.exec();
 
-    ui->chkUseTailscaleDns->setChecked(dlg.isTailscaleDnsEnabled());
+    const_cast<TailSettings*>(&settings)->useTailscaleDns(dlg.isTailscaleDnsEnabled());
+    syncSettingsToUi();
 }
 
 void MainWindow::showWarningMessage(const QString &title,
@@ -838,29 +695,6 @@ void MainWindow::onScriptManagerScriptsChanged() const {
     pTrayManager->stateChangedTo(eCurrentState, pTailStatus);
 }
 
-bool MainWindow::isTailDriveFileAlreadySetup() {
-    auto homeDavFsSecret = KnownValues::getTailDriveFilePath();
-
-    // Create the .davfs2 folder if it doesn't exist
-    QFile davFsSecret(homeDavFsSecret);
-    if (!davFsSecret.open(QIODevice::ReadWrite)) {
-        davFsSecret.close();
-        return false;
-    }
-
-    auto fileContent = QString(davFsSecret.readAll());
-    auto lines = fileContent.split('\n', Qt::SkipEmptyParts);
-    for (const auto &line : lines) {
-        if (line.trimmed().startsWith('#'))
-            continue; // Comment
-        if (line.contains(KnownValues::tailDavFsUrl, Qt::CaseInsensitive)) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
 void MainWindow::showEvent(QShowEvent *event) {
     QMainWindow::showEvent(event);
 
@@ -876,11 +710,12 @@ void MainWindow::hideEvent(QHideEvent *event) {
     pTrayManager->windowVisibilityChanged(isVisible());
 }
 
-void MainWindow::refreshThemebasedItems()
-{
+void MainWindow::refreshThemebasedItems() {
     // Refresh UI & tray state
     changeToState(eCurrentState);
     syncSettingsToUi();
+
+    themeAdapter->refresh();
 }
 
 bool MainWindow::event(QEvent* event) {
@@ -910,28 +745,15 @@ TailState MainWindow::changeToState(TailState newState) {
     }
 
     if (didChangeState) {
-        // If we're not connected, don't allow showing/changing tabs etc
-        if (newState == TailState::Connected) {
-            ui->tabNetworkStatus->setDisabled(false);
-            ui->tabSettings->setDisabled(false);
-            ui->tabTailDrive->setDisabled(false);
+        // If we're not connected, don't allow showing/changing tabs etc. The Account tab is
+        // always enabled; the rest follows `connected`, which QML binds to.
+        appAdapter->setConnected(newState == TailState::Connected);
 
-            if (didChangeState) {
-                seenWarningsAndErrors.clear();
-            }
-        }
-        else {
-            ui->tabNetworkStatus->setDisabled(true);
-            ui->tabSettings->setDisabled(true);
-            ui->tabTailDrive->setDisabled(true);
-            ui->tabWidget->setCurrentIndex(0);
-
-            setWindowIcon(themeManager.getDisconnectedTrayIcon());
-        }
+        seenWarningsAndErrors.clear();
     }
 
     pTrayManager->stateChangedTo(newState, pTailStatus);
-    accountsTabUi->onTailStatusChanged(pTailStatus);
+    accountAdapter->onTailStatusChanged(pTailStatus);
 
     if (eCurrentState == TailState::NotConnected ||
         eCurrentState == TailState::NotLoggedIn) {
@@ -944,7 +766,7 @@ TailState MainWindow::changeToState(TailState newState) {
         startListeningForIncomingFiles();
 
 #if defined(DAVFS_ENABLED)
-        pTailDriveUiManager->stateChangedTo(newState, pTailStatus);
+        tailDriveAdapter->stateChangedTo(pTailStatus);
         if (settings.tailDriveEnabled()) {
             pCurrentExecution->listDrives();
         }
@@ -981,17 +803,21 @@ void MainWindow::onTailStatusChanged(const TailStatus &pNewStatus) {
 
         auto formattedVersion =
             pTailStatus.version.mid(0, pTailStatus.version.indexOf("-"));
-        ui->lblVersionNumberTailscale->setText("Tailscale " + tr("Version ") +
-                                               formattedVersion);
+
+        // The About page shows the version without the build suffix, as the widget did.
+        appAdapter->setTailscaleVersion("Tailscale " + tr("Version ") +
+                                        formattedVersion);
     } else {
         changeToState(TailState::NotLoggedIn);
     }
 
-    accountsTabUi->onTailStatusChanged(pTailStatus);
+    accountAdapter->onTailStatusChanged(pTailStatus);
+
     if (eCurrentState == TailState::Connected)
-        pDevicesTabManager->syncToUi(pTailStatus);
+        deviceAdapter->syncToUi(pTailStatus);
+
 #if defined(DAVFS_ENABLED)
-    pTailDriveUiManager->stateChangedTo(eCurrentState, pTailStatus);
+    tailDriveAdapter->stateChangedTo(pTailStatus);
 #endif
 }
 
@@ -1004,47 +830,12 @@ bool MainWindow::shallowCheckForNetworkAvailable() {
 }
 
 void MainWindow::syncSettingsToUi() const {
-    auto themeIcon = themeManager.getConnectedTrayIcon();
-    ui->lblUserImage->setPixmap(themeIcon.pixmap(128, 128));
-    ui->lblTailscaleIcon->setPixmap(themeIcon.pixmap(128, 128));
-
-    ui->chkAllowIncomingCnx->setChecked(settings.allowIncomingConnections());
-    ui->chkUseTailscaleDns->setChecked(settings.useTailscaleDns());
-    ui->chkRunAsExitNode->setChecked(settings.advertiseAsExitNode());
-    ui->chkAcceptRoutes->setChecked(settings.acceptRoutes());
-    ui->chkExitNodeAllowNetworkAccess->setChecked(
-        settings.exitNodeAllowLanAccess());
-    ui->chkStartOnLogin->setChecked(settings.startOnLogin());
-    ui->chkUseTailDrive->setChecked(settings.tailDriveEnabled());
-    ui->txtTailDriveDefaultMountPath->setText(settings.tailDriveMountPath());
-    ui->txtTailFilesDefaultSavePath->setText(settings.tailFilesDefaultSavePath());
-    ui->txtTailScriptFilesSavePath->setText(settings.tailScriptFilesSavePath());
-
-#if defined(WINDOWS_BUILD)
-    // Windows does support auto update
-    ui->chkAutoUpdateTailscale->setChecked(settings.autoUpdateTailscale());
-#else
-    // Auto update is only supported on select platforms, Linux is not one of them
-    // (in general) So we hide the option on Linux
-    ui->lblTailScaleAutoUpdate->setVisible(false);
-    ui->chkAutoUpdateTailscale->setVisible(false);
-    ui->lblTailScaleAutoUpdate->setEnabled(false);
-    ui->chkAutoUpdateTailscale->setEnabled(false);
-    ui->tabSettings->layout()->removeItem(ui->layoutAutoUpdate);
-#endif
-
-    auto advertisedRoutes =
-        pCurrentExecution->currentSettings().getFilteredAdvertiseRoutes();
-    if (advertisedRoutes.count() > 0) {
-        ui->lblAdvertisingNumRoutes->setText(
-            tr("Advertising %1 routes").arg(advertisedRoutes.count()));
-    } else {
-        ui->lblAdvertisingNumRoutes->setText(tr("No routes advertised"));
-    }
+    // The adapters read straight from TailSettings, so emitting changed() is what makes the QML
+    // bindings re-read. Everything else here used to push widget state by hand.
 
 #if defined(WINDOWS_BUILD)
     // The Run key is what actually starts the app at login
-    ui->chkStartOnLogin->setChecked(isWindowsStartupEntryEnabled());
+    settings.startOnLogin(isWindowsStartupEntryEnabled());
 #else
     // Do we have a startup entry?
     auto configDir = QDir::home();
@@ -1057,38 +848,62 @@ void MainWindow::syncSettingsToUi() const {
     }
 
     configDir.cd("autostart");
-    ui->chkStartOnLogin->setChecked(QFile::exists(configDir.absolutePath() + "/tail-tray.desktop"));
+    const_cast<TailSettings*>(&settings)->startOnLogin(
+        QFile::exists(configDir.absolutePath() + "/tail-tray.desktop"));
 #endif
 
-    // Sync devices to UI as well
+#if defined(DAVFS_ENABLED)
+    if (settings.tailDriveEnabled()) {
+        tailDriveAdapter->stateChangedTo(pTailStatus);
+
+        if (eCurrentState == TailState::Connected) {
+            pCurrentExecution->listDrives();
+        }
+    }
+#endif
+
+    // Devices only matter while connected, same as the widget UI.
     if (eCurrentState == TailState::Connected)
-        pDevicesTabManager->syncToUi(pTailStatus);
+        deviceAdapter->syncToUi(pTailStatus);
+
+    // Mirror the daemon's advertise routes in, so the settings page can show them.
+    const_cast<QmlSettingsAdapter*>(settingsAdapter.get())->setAdvertisedRoutes(
+        pCurrentExecution->currentSettings().getFilteredAdvertiseRoutes());
+
+    // Wake the bindings so they re-read everything above.
+    emit const_cast<QmlSettingsAdapter*>(settingsAdapter.get())->changed();
+
+    if (eCurrentState == TailState::Connected) {
+        // The account details follow the daemon, so refresh them here too.
+        accountAdapter->onTailStatusChanged(pTailStatus);
+    }
 }
 
 void MainWindow::syncSettingsFromUi() {
-    settings.allowIncomingConnections(ui->chkAllowIncomingCnx->isChecked());
-    settings.useTailscaleDns(ui->chkUseTailscaleDns->isChecked());
-    settings.advertiseAsExitNode(ui->chkRunAsExitNode->isChecked());
-    settings.exitNodeAllowLanAccess(
-        ui->chkExitNodeAllowNetworkAccess->isChecked());
-    settings.startOnLogin(ui->chkStartOnLogin->isChecked());
-    settings.tailDriveEnabled(ui->chkUseTailDrive->isChecked());
+    // The adapters write straight into TailSettings, so this reads them back and applies the
+    // side effects that used to live in the widget handlers.
+    settings.allowIncomingConnections(settingsAdapter->allowIncomingConnections());
+    settings.useTailscaleDns(settingsAdapter->useTailscaleDns());
+    settings.advertiseAsExitNode(settingsAdapter->advertiseAsExitNode());
+    settings.exitNodeAllowLanAccess(settingsAdapter->exitNodeAllowLanAccess());
+    settings.startOnLogin(settingsAdapter->startOnLogin());
+    settings.tailDriveEnabled(settingsAdapter->tailDriveEnabled());
     settings.tailDriveMountPath(
-        ui->txtTailDriveDefaultMountPath->text().trimmed());
-    settings.acceptRoutes(ui->chkAcceptRoutes->isChecked());
+        settingsAdapter->tailDriveMountPath().trimmed());
+    settings.acceptRoutes(settingsAdapter->acceptRoutes());
 
 #if defined(WINDOWS_BUILD)
-    settings.autoUpdateTailscale(ui->chkAutoUpdateTailscale->isChecked());
+    settings.autoUpdateTailscale(settingsAdapter->autoUpdateTailscale());
 #endif
 
-    const QDir dir(ui->txtTailFilesDefaultSavePath->text().trimmed());
+    const QDir dir(settingsAdapter->tailFilesDefaultSavePath().trimmed());
     if (dir.exists()) {
         settings.tailFilesDefaultSavePath(
-            ui->txtTailFilesDefaultSavePath->text().trimmed());
+            settingsAdapter->tailFilesDefaultSavePath().trimmed());
         startListeningForIncomingFiles();
     }
 
-    const QString scriptPath = ui->txtTailScriptFilesSavePath->text().trimmed();
+    const QString scriptPath = settingsAdapter->tailScriptFilesSavePath().trimmed();
     if (scriptPath.isEmpty()) {
         settings.tailScriptFilesSavePath("");
     } else {
@@ -1097,7 +912,10 @@ void MainWindow::syncSettingsFromUi() {
             settings.tailScriptFilesSavePath(scriptPath);
         } else {
             settings.tailScriptFilesSavePath("");
-            ui->txtTailScriptFilesSavePath->clear();
+
+            // The widget UI cleared the field when the path did not exist; push the
+            // empty value back so QML agrees.
+            settingsAdapter->setTailScriptFilesSavePath("");
         }
     }
 
@@ -1119,5 +937,16 @@ void MainWindow::syncSettingsFromUi() {
     }
 #endif
 
+#if defined(DAVFS_ENABLED)
+    if (settings.tailDriveEnabled()) {
+        tailDriveAdapter->stateChangedTo(pTailStatus);
+
+        if (eCurrentState == TailState::Connected) {
+            pCurrentExecution->listDrives();
+        }
+    }
+#endif
+
     settings.save();
 }
+

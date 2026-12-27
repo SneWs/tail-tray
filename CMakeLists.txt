@@ -222,6 +222,8 @@ endif ()
 qt_finalize_executable(tail-tray)
 
 if (BUILD_TESTS)
+    # Enable CTest so `ctest` can discover the test targets below
+    enable_testing()
     # Add the tests subdirectory so it is built with the main project
     add_subdirectory(tests)
 endif ()

@@ -65,7 +65,7 @@ macro(BasicTest TestName)
         CXX_STANDARD_REQUIRED ON
     )
 
-    add_test(NAME ${testProjectName} WORKING_DIRECTORY "${CMAKE_BINARY_DIR}" COMMAND $<TARGET_FILE:${targetName}>)
+    add_test(NAME ${testProjectName} WORKING_DIRECTORY "$<TARGET_FILE_DIR:${targetName}>" COMMAND $<TARGET_FILE:${targetName}>)
 endmacro()
 
 BasicTest(device-info)
@@ -167,5 +167,5 @@ if (TARGET tail-tray)
         CXX_STANDARD_REQUIRED ON
     )
 
-    add_test(NAME tray-menu-manager WORKING_DIRECTORY "${CMAKE_BINARY_DIR}" COMMAND $<TARGET_FILE:test-tray-menu-manager>)
+    add_test(NAME tray-menu-manager WORKING_DIRECTORY "$<TARGET_FILE_DIR:test-tray-menu-manager>" COMMAND $<TARGET_FILE:test-tray-menu-manager>)
 endif ()

@@ -3,6 +3,7 @@
 
 #include <QAbstractListModel>
 #include <QObject>
+#include <QSortFilterProxyModel>
 
 #include "../models/Models.h"
 
@@ -56,6 +57,15 @@ public:
         }
     }
 
+    [[nodiscard]] QHash<int, QByteArray> roleNames() const override {
+        return {
+            { PeerIndexRole, "peerIndex" },
+            { DisplayNameRole, "displayName" },
+            { IpAddressRole, "ipAddress" },
+            { IsOnlineRole, "isOnline" },
+        };
+    }
+
 signals:
     void devicesChanged();
 
@@ -86,20 +96,58 @@ private:
     long long m_currentUserId = 0;
 };
 
+/// Filters QmlDevicesModel down to the peers whose `isOnline` role matches. The Devices page
+/// shows Online and Offline cards, so each card gets one of these instead of rebuilding a JS array
+/// on every devicesChanged; the proxy follows the source model's reset and re-filters itself.
+class QmlOnlineFilterModel final : public QSortFilterProxyModel {
+    Q_OBJECT
+public:
+    explicit QmlOnlineFilterModel(bool online, QObject* parent = nullptr)
+        : QSortFilterProxyModel(parent)
+        , m_online(online) { }
+
+protected:
+    [[nodiscard]] bool filterAcceptsRow(int sourceRow, const QModelIndex& sourceParent) const override {
+        const auto* model = sourceModel();
+
+        if (model == nullptr || !model->index(sourceRow, 0, sourceParent).isValid())
+            return false;
+
+        const bool isOnline = model->data(model->index(sourceRow, 0, sourceParent),
+                                          QmlDevicesModel::IsOnlineRole).toBool();
+
+        return isOnline == m_online;
+    }
+
+private:
+    bool m_online;
+};
+
 /// Exposes the peer list and the per-peer actions to QML.
 ///
 /// This replaces DevicesTabUiManager: the Online/Offline tree is now a flat model with an
-/// `isOnline` role that QML groups, and the context menu's Send file / Copy actions are invokables.
+/// `isOnline` role that QML groups through the filter proxies below, and the context menu's
+/// Send file / Copy actions are invokables.
 class QmlDeviceAdapter final : public QObject {
     Q_OBJECT
 
     /// The peers, as a role model so the QML ListView can render it.
     Q_PROPERTY(QAbstractItemModel* devices READ devicesModel CONSTANT)
 
+    /// The online peers only, for the Online card.
+    Q_PROPERTY(QAbstractItemModel* onlineDevices READ onlineDevicesModel CONSTANT)
+
+    /// The offline peers only, for the Offline card.
+    Q_PROPERTY(QAbstractItemModel* offlineDevices READ offlineDevicesModel CONSTANT)
+
 public:
     explicit QmlDeviceAdapter(TailRunner* runner, QObject* parent = nullptr);
 
     [[nodiscard]] QAbstractItemModel* devicesModel() const { return const_cast<QmlDevicesModel*>(&devicesListModel); }
+
+    [[nodiscard]] QAbstractItemModel* onlineDevicesModel() const { return const_cast<QmlOnlineFilterModel*>(&onlineFilter); }
+
+    [[nodiscard]] QAbstractItemModel* offlineDevicesModel() const { return const_cast<QmlOnlineFilterModel*>(&offlineFilter); }
 
     /// Called by MainWindow whenever the tail status changes.
     void syncToUi(const TailStatus& status);
@@ -132,6 +180,9 @@ private:
     TailStatus pTailStatus{};
 
     QmlDevicesModel devicesListModel{this};
+
+    QmlOnlineFilterModel onlineFilter{true, this};
+    QmlOnlineFilterModel offlineFilter{false, this};
 };
 
 #endif // QMLDEVICEADAPTER_H

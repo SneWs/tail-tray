@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
-/// The window content. Replaces the QTabWidget: a pill/segment tab bar on top, one page per tab
-/// in a StackLayout below and the Close button where btnSettingsClose used to be.
+/// The window content. Replaces the QTabWidget: a segmented tab bar on top, one page per tab in
+/// a StackLayout below and the Close button where btnSettingsClose used to be.
 ///
 /// Tab switching is driven by `tabController.currentTab` from the widget side (the tray menu and
 /// login flow open specific tabs), so pages never own the navigation.
@@ -12,7 +12,7 @@ Rectangle {
 
     color: Theme.windowBackground
 
-    readonly property int tabBarHeight: 48
+    readonly property int tabBarHeight: 56
     readonly property int closeButtonWidth: 100
 
     // The pages, in tab order. Account is always available; the rest follow the connection state
@@ -87,28 +87,73 @@ Rectangle {
             border.color: Theme.separator
             border.width: 1
 
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: Theme.pagePadding
-                anchors.rightMargin: Theme.pagePadding
-                spacing: 2
+            // The segmented control the tabs sit on. It is centred so a narrow window keeps the
+            // group together instead of squashing it against the left edge. Its width follows the
+            // content up to Theme.tabWidth per tab, then shrinks the tabs so the strip always fits
+            // inside the bar (the old window was as narrow as 588px with seven tabs).
+            Rectangle {
+                id: tabStrip
+
+                anchors.centerIn: parent
+
+                height: parent.height - Theme.spacingUnit
+                width: Math.min(tabRepeater.count * (Theme.tabWidth + Theme.spacingHalf) - Theme.spacingHalf,
+                                parent.width - Theme.spacingDouble)
+
+                radius: Theme.controlRadius
+                color: Theme.controlBackground
+            }
+
+            Row {
+                id: tabRepeaterRow
+
+                anchors.verticalCenter: parent.verticalCenter
+                x: (parent.width - tabStrip.width) / 2 + Theme.spacingHalf
+
+                spacing: Theme.spacingHalf
 
                 Repeater {
+                    id: tabRepeater
+
                     model: root.pageEntries
 
-                    delegate: TabButton {
+                    delegate: Rectangle {
                         required property var modelData
 
-                        text: modelData.title
-                        enabled: root.isTabEnabled(modelData)
-                        checked: tabController.currentTab === modelData.name
+                        // Each tab takes an equal share of the strip; the eliding label keeps it
+                        // readable when the window gets narrow.
+                        width: (tabStrip.width - Theme.spacingHalf * (tabRepeater.count - 1)) / tabRepeater.count
+                        height: parent.height
 
-                        onClicked: tabController.currentTab = modelData.name
+                        radius: Theme.controlRadius
+
+                        color: tabController.currentTab === modelData.name ? Theme.accent
+                             : (tabMouse.pressed ? Theme.controlPressed
+                                : (tabMouse.containsMouse ? Theme.controlHover : "transparent"))
+
+                        opacity: root.isTabEnabled(modelData) ? 1.0 : 0.45
+
+                        Label {
+                            anchors.centerIn: parent
+
+                            text: modelData.title
+
+                            color: tabController.currentTab === modelData.name ? Theme.accentText : Theme.textPrimary
+
+                            elide: Text.ElideRight
+                        }
+
+                        MouseArea {
+                            id: tabMouse
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+
+                            enabled: root.isTabEnabled(modelData)
+
+                            onClicked: tabController.currentTab = modelData.name
+                        }
                     }
-                }
-
-                Item {
-                    Layout.fillWidth: true
                 }
             }
         }
@@ -161,9 +206,13 @@ Rectangle {
         }
 
         // ------------------------------------------------------------------ Close row
-        Item {
+        Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: Theme.spacingDouble + Theme.closeButtonWidth
+            Layout.preferredHeight: Theme.closeBarHeight
+
+            color: Theme.cardBackground
+            border.color: Theme.separator
+            border.width: 1
 
             Button {
                 id: closeButton

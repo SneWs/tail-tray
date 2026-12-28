@@ -68,6 +68,7 @@ void QmlAccountAdapter::setSelectedAccountId(const QString& accountId) {
     m_keyExpiry.clear();
 
     m_profilePic = QPixmap{};
+    m_profilePicUrl.clear();
 
     emit statusChanged();
     emit selectionChanged();
@@ -190,6 +191,7 @@ void QmlAccountAdapter::showAccountDetails(bool show) {
         m_keyExpiry.clear();
 
         m_profilePic = QPixmap{};
+        m_profilePicUrl.clear();
 
         emit statusChanged();
         return;
@@ -198,6 +200,8 @@ void QmlAccountAdapter::showAccountDetails(bool show) {
     m_hasAccountDetails = true;
 
     // Load the profile picture if there is a URL for it.
+    m_profilePicUrl = pTailStatus.user.profilePicUrl;
+
     loadProfilePic(pTailStatus.user.profilePicUrl);
 
     emit statusChanged();

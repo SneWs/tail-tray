@@ -1,6 +1,8 @@
 <RCC>
     <qresource prefix="/qml">
+        <file alias="qmldir">qmldir</file>
         <file alias="Theme.qml">Theme.qml</file>
+        <file alias="Card.qml">Card.qml</file>
         <file alias="MainWindow.qml">MainWindow.qml</file>
         <file alias="AccountPage.qml">AccountPage.qml</file>
         <file alias="SettingsPage.qml">SettingsPage.qml</file>

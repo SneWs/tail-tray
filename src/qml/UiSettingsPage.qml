@@ -14,69 +14,82 @@ Item {
 
         spacing: Theme.spacingUnit
 
-        RowLayout {
-            spacing: Theme.spacingDouble
+        Card {
+            Layout.fillWidth: true
 
-            Label {
-                Layout.minimumWidth: 140
-                Layout.maximumWidth: 140
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: Theme.spacingUnit + Theme.spacingHalf
 
-                text: qsTr("Theme Override")
-                font.bold: true
+                spacing: Theme.spacingDouble
 
-                color: Theme.textPrimary
-            }
+                ColumnLayout {
+                    Layout.minimumWidth: 140
+                    Layout.maximumWidth: 140
 
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: Theme.spacingHalf
+                    spacing: Theme.spacingHalf
 
-                Label {
-                    text: qsTr("Icon theme override (force dark or light icon theme)")
+                    Label {
+                        text: qsTr("Theme Override")
+                        font.bold: true
 
-                    color: Theme.textSecondary
+                        color: Theme.textPrimary
+                    }
+
+                    Label {
+                        text: qsTr("Icon theme override (force dark or light icon theme)")
+
+                        wrapMode: Text.WordWrap
+
+                        color: Theme.textSecondary
+                    }
                 }
 
-                ComboBox {
-                    id: themeCombo
-
+                ColumnLayout {
                     Layout.fillWidth: true
+                    spacing: Theme.spacingHalf
 
-                    // Follow System = "", Dark = "dark", Light = "light", as the widget had it.
-                    model: ListModel {
-                        ListElement {
-                            name: qsTr("Follow System")
-                            value: ""
+                    ComboBox {
+                        id: themeCombo
+
+                        Layout.fillWidth: true
+
+                        // Follow System = "", Dark = "dark", Light = "light", as the widget had it.
+                        model: ListModel {
+                            ListElement {
+                                name: qsTr("Follow System")
+                                value: ""
+                            }
+                            ListElement {
+                                name: qsTr("Dark")
+                                value: "dark"
+                            }
+                            ListElement {
+                                name: qsTr("Light")
+                                value: "light"
+                            }
                         }
-                        ListElement {
-                            name: qsTr("Dark")
-                            value: "dark"
+
+                        textRole: "name"
+
+                        // The current value is the adapter's preferedTheme.
+                        currentIndex: {
+                            const theme = settingsAdapter.preferedTheme;
+                            if (theme === "dark")
+                                return 1;
+                            if (theme === "light")
+                                return 2;
+                            return 0; // Follow System, or anything unrecognised
                         }
-                        ListElement {
-                            name: qsTr("Light")
-                            value: "light"
-                        }
+
+                        onActivated: settingsAdapter.preferedTheme = model.get(index).value
                     }
-
-                    textRole: "name"
-
-                    // The current value is the adapter's preferedTheme.
-                    currentIndex: {
-                        const theme = settingsAdapter.preferedTheme;
-                        if (theme === "dark")
-                            return 1;
-                        if (theme === "light")
-                            return 2;
-                        return 0; // Follow System, or anything unrecognised
-                    }
-
-                    onActivated: settingsAdapter.preferedTheme = model.get(index).value
                 }
             }
+        }
 
-            Item {
-                Layout.fillWidth: true
-            }
+        Item {
+            Layout.fillWidth: true
         }
 
         Item {

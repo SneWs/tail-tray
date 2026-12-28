@@ -5,8 +5,8 @@ import QtQuick.Layouts
 /// The settings rows. Replaces tabSettings: every control writes straight into QmlSettingsAdapter,
 /// which lands in TailSettings; MainWindow::syncSettingsFromUi() reads them back on Close.
 ///
-/// The row layout follows the widget: a bold section title column next to the controls, so the
-/// grouping stays readable.
+/// Each section is a card with the section title as its header, so the grouping stays readable
+/// without the fixed-width label column the widget UI needed.
 ScrollView {
     id: root
 
@@ -16,68 +16,84 @@ ScrollView {
 
     ColumnLayout {
         width: root.availableWidth
-        spacing: Theme.spacingDouble + Theme.spacingUnit
+
+        spacing: Theme.spacingUnit
 
         // ------------------------------------------------------------------ General
-        SectionRow {
-            title: qsTr("General")
+        SettingsSection {
+            Layout.fillWidth: true
 
-            ColumnLayout {
-                Layout.fillWidth: true
+            titleText: qsTr("General")
+
+            CheckBoxRow {
+                text: qsTr("Allow incoming connections")
+                checked: settingsAdapter.allowIncomingConnections
+
+                onCheckedChanged:
+
+                    if (settingsAdapter.allowIncomingConnections !== checked)
+
+                        settingsAdapter.allowIncomingConnections = checked
+            }
+
+            RowLayout {
                 spacing: Theme.spacingUnit
 
                 CheckBoxRow {
-                    text: qsTr("Allow incoming connections")
-                    checked: settingsAdapter.allowIncomingConnections
+                    text: qsTr("Use Tailscale DNS settings")
+                    checked: settingsAdapter.useTailscaleDns
 
-                    onCheckedChanged: settingsAdapter.allowIncomingConnections = checked
+                    onCheckedChanged:
+
+                        if (settingsAdapter.useTailscaleDns !== checked)
+
+                            settingsAdapter.useTailscaleDns = checked
                 }
 
-                RowLayout {
-                    spacing: Theme.spacingUnit
-
-                    CheckBoxRow {
-                        text: qsTr("Use Tailscale DNS settings")
-                        checked: settingsAdapter.useTailscaleDns
-
-                        onCheckedChanged: settingsAdapter.useTailscaleDns = checked
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-
-                    Button {
-                        text: qsTr("Manage...")
-
-                        onClicked: appAdapter.showDnsSettingsDialog()
-                    }
+                Item {
+                    Layout.fillWidth: true
                 }
 
-                CheckBoxRow {
-                    text: qsTr("Accept routes advertised by other Tailscale nodes")
+                Button {
+                    text: qsTr("Manage...")
 
-                    // The tooltip explained what the option is for, as chkAcceptRoutes did.
-                    ToolTip.text: qsTr("Route traffic according to your network's rules. Some networks requires this to access IP addresses that don't start with 100.x.y.z.")
-                    ToolTip.visible: hovered
-
-                    checked: settingsAdapter.acceptRoutes
-
-                    onCheckedChanged: settingsAdapter.acceptRoutes = checked
+                    onClicked: appAdapter.showDnsSettingsDialog()
                 }
+            }
 
-                CheckBoxRow {
-                    text: qsTr("Start on Login")
-                    checked: settingsAdapter.startOnLogin
+            CheckBoxRow {
+                text: qsTr("Accept routes advertised by other Tailscale nodes")
 
-                    onCheckedChanged: settingsAdapter.startOnLogin = checked
-                }
+                // The tooltip explained what the option is for, as chkAcceptRoutes did.
+                ToolTip.text: qsTr("Route traffic according to your network's rules. Some networks requires this to access IP addresses that don't start with 100.x.y.z.")
+                ToolTip.visible: hovered
+
+                checked: settingsAdapter.acceptRoutes
+
+                onCheckedChanged:
+
+                    if (settingsAdapter.acceptRoutes !== checked)
+
+                        settingsAdapter.acceptRoutes = checked
+            }
+
+            CheckBoxRow {
+                text: qsTr("Start on Login")
+                checked: settingsAdapter.startOnLogin
+
+                onCheckedChanged:
+
+                    if (settingsAdapter.startOnLogin !== checked)
+
+                        settingsAdapter.startOnLogin = checked
             }
         }
 
         // ------------------------------------------------------------------ Subnet Router
-        SectionRow {
-            title: qsTr("Subnet Router")
+        SettingsSection {
+            Layout.fillWidth: true
+
+            titleText: qsTr("Subnet Router")
 
             RowLayout {
                 spacing: Theme.spacingUnit
@@ -101,8 +117,10 @@ ScrollView {
         }
 
         // ------------------------------------------------------------------ Auto Update (Windows only)
-        SectionRow {
-            title: qsTr("Auto Update")
+        SettingsSection {
+            Layout.fillWidth: true
+
+            titleText: qsTr("Auto Update")
 
             visible: settingsAdapter.windowsBuild
 
@@ -110,45 +128,56 @@ ScrollView {
                 text: qsTr("Auto Update Tailscale")
                 checked: settingsAdapter.autoUpdateTailscale
 
-                onCheckedChanged: settingsAdapter.autoUpdateTailscale = checked
+                onCheckedChanged:
+
+                    if (settingsAdapter.autoUpdateTailscale !== checked)
+
+                        settingsAdapter.autoUpdateTailscale = checked
             }
         }
 
         // ------------------------------------------------------------------ Exit node
-        SectionRow {
-            title: qsTr("Exit node")
+        SettingsSection {
+            Layout.fillWidth: true
 
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: Theme.spacingUnit
+            titleText: qsTr("Exit node")
 
-                CheckBoxRow {
-                    text: qsTr("Run as exit node")
+            CheckBoxRow {
+                text: qsTr("Run as exit node")
 
-                    ToolTip.text: qsTr("Allows this machine to act as a gateway for your network. Other devices can then opt-in to routing all their traffic through it. Exit nodes must be approved in the admin console.")
-                    ToolTip.visible: hovered
+                ToolTip.text: qsTr("Allows this machine to act as a gateway for your network. Other devices can then opt-in to routing all their traffic through it. Exit nodes must be approved in the admin console.")
+                ToolTip.visible: hovered
 
-                    checked: settingsAdapter.advertiseAsExitNode
+                checked: settingsAdapter.advertiseAsExitNode
 
-                    onCheckedChanged: settingsAdapter.advertiseAsExitNode = checked
-                }
+                onCheckedChanged:
 
-                CheckBoxRow {
-                    text: qsTr("Allow local network access")
+                    if (settingsAdapter.advertiseAsExitNode !== checked)
 
-                    ToolTip.text: qsTr("Allows direct access to the local network when routing traffic via an exit node.")
-                    ToolTip.visible: hovered
+                        settingsAdapter.advertiseAsExitNode = checked
+            }
 
-                    checked: settingsAdapter.exitNodeAllowLanAccess
+            CheckBoxRow {
+                text: qsTr("Allow local network access")
 
-                    onCheckedChanged: settingsAdapter.exitNodeAllowLanAccess = checked
-                }
+                ToolTip.text: qsTr("Allows direct access to the local network when routing traffic via an exit node.")
+                ToolTip.visible: hovered
+
+                checked: settingsAdapter.exitNodeAllowLanAccess
+
+                onCheckedChanged:
+
+                    if (settingsAdapter.exitNodeAllowLanAccess !== checked)
+
+                        settingsAdapter.exitNodeAllowLanAccess = checked
             }
         }
 
         // ------------------------------------------------------------------ Tailnet Lock (disabled, as the widget had it)
-        SectionRow {
-            title: qsTr("Tailnet Lock")
+        SettingsSection {
+            Layout.fillWidth: true
+
+            titleText: qsTr("Tailnet Lock")
 
             RowLayout {
                 spacing: Theme.spacingUnit
@@ -171,8 +200,10 @@ ScrollView {
         }
 
         // ------------------------------------------------------------------ Tail Drive (only when compiled in)
-        SectionRow {
-            title: qsTr("Tail Drive")
+        SettingsSection {
+            Layout.fillWidth: true
+
+            titleText: qsTr("Tail Drive")
 
             visible: appAdapter.tailDriveAvailable
 
@@ -184,103 +215,116 @@ ScrollView {
 
                 checked: settingsAdapter.tailDriveEnabled
 
-                onCheckedChanged: settingsAdapter.tailDriveEnabled = checked
+                onCheckedChanged:
+
+                    if (settingsAdapter.tailDriveEnabled !== checked)
+
+                        settingsAdapter.tailDriveEnabled = checked
             }
         }
 
         // ------------------------------------------------------------------ Tail Drop
-        SectionRow {
-            title: qsTr("Tail Drop")
+        SettingsSection {
+            Layout.fillWidth: true
 
-            ColumnLayout {
+            titleText: qsTr("Tail Drop")
+
+            Label {
                 Layout.fillWidth: true
-                spacing: Theme.spacingUnit
 
-                Label {
-                    text: qsTr("Default file save location for files shared from other devices")
+                wrapMode: Text.WordWrap
 
-                    color: Theme.textSecondary
+                text: qsTr("Default file save location for files shared from other devices")
+
+                color: Theme.textSecondary
+            }
+
+            PathRow {
+                pathText: settingsAdapter.tailFilesDefaultSavePath
+
+                onPathPicked: path => {
+                    settingsAdapter.tailFilesDefaultSavePath = path;
+
+                    // The widget restarted the receiver right away, as
+                    // onShowTailFileSaveLocationPicker did.
+                    appAdapter.startListeningForIncomingFiles();
                 }
 
-                PathRow {
-                    pathText: settingsAdapter.tailFilesDefaultSavePath
-
-                    onPathPicked: path => {
-                        settingsAdapter.tailFilesDefaultSavePath = path;
-
-                        // The widget restarted the receiver right away, as
-                        // onShowTailFileSaveLocationPicker did.
-                        appAdapter.startListeningForIncomingFiles();
-                    }
-
-                    onPathChanged: path => settingsAdapter.tailFilesDefaultSavePath = path
-                }
+                onPathChanged: path => settingsAdapter.tailFilesDefaultSavePath = path
             }
         }
 
         // ------------------------------------------------------------------ Tail scripts
-        SectionRow {
-            title: qsTr("Tail scripts")
+        SettingsSection {
+            Layout.fillWidth: true
 
-            ColumnLayout {
+            titleText: qsTr("Tail scripts")
+
+            Label {
                 Layout.fillWidth: true
-                spacing: Theme.spacingUnit
 
-                Label {
-                    text: qsTr("Default file save location for script files")
+                wrapMode: Text.WordWrap
 
-                    color: Theme.textSecondary
+                text: qsTr("Default file save location for script files")
+
+                color: Theme.textSecondary
+            }
+
+            PathRow {
+                pathText: settingsAdapter.tailScriptFilesSavePath
+
+                onPathPicked: path => {
+                    settingsAdapter.tailScriptFilesSavePath = path;
+                    appAdapter.startListeningForIncomingFiles();
                 }
 
-                PathRow {
-                    pathText: settingsAdapter.tailScriptFilesSavePath
-
-                    onPathPicked: path => {
-                        settingsAdapter.tailScriptFilesSavePath = path;
-                        appAdapter.startListeningForIncomingFiles();
-                    }
-
-                    onPathChanged: path => settingsAdapter.tailScriptFilesSavePath = path
-                }
+                onPathChanged: path => settingsAdapter.tailScriptFilesSavePath = path
             }
         }
 
         Item {
             Layout.fillHeight: true
+            Layout.minimumHeight: Theme.spacingUnit
         }
     }
 
     // ------------------------------------------------------------------ Inline components
 
-    /// A settings section: bold title column on the left, content on the right. The widget UI had
-    /// the same bold-label + controls grouping.
-    component SectionRow: RowLayout {
-        property string title
-
-        Layout.fillWidth: true
-        spacing: Theme.spacingDouble
-
-        Label {
-            Layout.minimumWidth: 140
-            Layout.maximumWidth: 140
-
-            text: title
-            font.bold: true
-
-            color: Theme.textPrimary
-        }
+    /// A settings section: a card with the title as its header row, then the content below.
+    component SettingsSection: Card {
+        property string titleText
 
         default property alias content: contentColumn.data
 
         ColumnLayout {
-            id: contentColumn
+            anchors.fill: parent
+            anchors.margins: Theme.spacingUnit + Theme.spacingHalf
 
-            Layout.fillWidth: true
             spacing: Theme.spacingUnit
+
+            Label {
+                text: titleText
+                font.bold: true
+
+                color: Theme.textPrimary
+            }
+
+            Rectangle { Layout.fillWidth: true; height: 1; color: Theme.separator }
+
+            ColumnLayout {
+                id: contentColumn
+
+                Layout.fillWidth: true
+
+                spacing: Theme.spacingUnit
+            }
         }
     }
 
     /// A checkbox row with the label to its right, as chkAllowIncomingCnx & co. were laid out.
+    /// The whole row is clickable. `checked` flows in from the adapter; toggling writes it back
+    /// through onToggled. The binding is detached after the first user toggle so a later adapter
+    /// `changed` emission cannot fight the new value.
     component CheckBoxRow: RowLayout {
         property string text
         property bool checked
@@ -293,7 +337,7 @@ ScrollView {
 
             checked: parent.checked
 
-            onToggled: parent.checked = checked
+            onToggled: parent.checked = checkBox.checked
         }
 
         Label {

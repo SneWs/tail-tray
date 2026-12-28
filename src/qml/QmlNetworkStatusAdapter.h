@@ -96,6 +96,14 @@ public:
         }
     }
 
+    [[nodiscard]] QHash<int, QByteArray> roleNames() const override {
+        return {
+            { PropertyRole, "propertyRole" },
+            { ValueRole, "valueRole" },
+            { IsHeaderRole, "isHeader" },
+        };
+    }
+
 signals:
     void reportChanged();
 

@@ -54,6 +54,14 @@ public:
         }
     }
 
+    [[nodiscard]] QHash<int, QByteArray> roleNames() const override {
+        return {
+            { DriveIndexRole, "driveIndex" },
+            { NameRole, "name" },
+            { PathRole, "path" },
+        };
+    }
+
 signals:
     void drivesChanged();
 

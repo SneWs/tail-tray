@@ -8,7 +8,10 @@
 
 QmlDeviceAdapter::QmlDeviceAdapter(TailRunner* runner, QObject* parent)
     : QObject(parent)
-    , pTailRunner(runner) { }
+    , pTailRunner(runner) {
+    onlineFilter.setSourceModel(&devicesListModel);
+    offlineFilter.setSourceModel(&devicesListModel);
+}
 
 void QmlDeviceAdapter::syncToUi(const TailStatus& status) {
     pTailStatus = status;

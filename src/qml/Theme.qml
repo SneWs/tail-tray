@@ -19,6 +19,10 @@ QtObject {
     readonly property int cardRadius: 12
     readonly property int controlRadius: 6
 
+    // Window chrome
+    readonly property int tabWidth: 108
+    readonly property int closeBarHeight: spacingUnit * 7
+
     // Palette. Every colour the pages use is resolved here so switching themes never leaves a
     // stale colour behind.
     readonly property color windowBackground: isDarkMode ? "#1b1e24" : "#eff0f1"
@@ -48,4 +52,8 @@ QtObject {
     readonly property color offlineDot: isDarkMode ? "#6b7280" : "#9ca3af"
 
     readonly property color link: isDarkMode ? "#7aa9ff" : "#0e6ad6"
+
+    // Hover / pressed feedback for clickable rows and tab buttons.
+    readonly property color rowHover: isDarkMode ? Qt.lighter(cardBackground, 1.25) : Qt.lighter(cardBackground, 0.97)
+    readonly property color rowPressed: isDarkMode ? Qt.lighter(cardBackground, 1.4) : Qt.lighter(cardBackground, 0.93)
 }

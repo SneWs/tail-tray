@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 
@@ -8,7 +9,7 @@ Item {
     id: root
 
     // The list needs room for its own content, as lstAccounts did.
-    readonly property int minimumListWidth: 220
+    readonly property int minimumListWidth: 240
 
     RowLayout {
         anchors.fill: parent
@@ -16,24 +17,18 @@ Item {
 
         // ------------------------------------------------------------------ Account list + Add button
         ColumnLayout {
-            Layout.alignment: Qt.AlignTop | Qt.AlignLeft
-            Layout.minimumWidth: root.minimumListWidth
+            Layout.preferredWidth: root.minimumListWidth
+            Layout.fillHeight: true
             spacing: Theme.spacingUnit
 
-            Rectangle {
+            Card {
+                Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.preferredWidth: root.minimumListWidth
-
-                radius: Theme.cardRadius
-                color: Theme.cardBackground
-                border.color: Theme.cardBorder
-                border.width: 1
 
                 ListView {
                     id: accountsList
 
                     anchors.fill: parent
-                    anchors.margins: 1 // Inside the border
                     clip: true
 
                     model: accountAdapter.accounts
@@ -49,7 +44,7 @@ Item {
                         height: Math.max(implicitHeight, Theme.spacingUnit * 6)
 
                         radius: Theme.controlRadius
-                        color: accountsList.currentIndex === index ? Theme.selectionBackground : (mouseArea.containsMouse ? Theme.controlHover : "transparent")
+                        color: accountsList.currentIndex === index ? Theme.selectionBackground : (mouseArea.containsMouse ? Theme.rowHover : "transparent")
 
                         ColumnLayout {
                             anchors.left: parent.left
@@ -117,78 +112,69 @@ Item {
                 }
             }
 
-            RowLayout {
+            Button {
+                id: addAccountButton
+
                 Layout.fillWidth: true
-                spacing: Theme.spacingUnit
+                text: qsTr("Add account")
 
-                Button {
-                    id: addAccountButton
+                // The old button had a QMenu with Add account and Custom Control Server URL.
+                onClicked: addAccountMenu.popup(addAccountButton)
 
-                    Layout.minimumWidth: 100
-                    text: qsTr("Add account")
+                Menu {
+                    id: addAccountMenu
 
-                    // The old button had a QMenu with Add account and Custom Control Server URL.
-                    onClicked: addAccountMenu.popup(addAccountButton)
+                    MenuItem {
+                        text: qsTr("Add account")
 
-                    Menu {
-                        id: addAccountMenu
-
-                        MenuItem {
-                            text: qsTr("Add account")
-
-                            onTriggered: accountAdapter.addAccount()
-                        }
-
-                        MenuItem {
-                            text: qsTr("Custom Control Server URL")
-
-                            onTriggered: customUrlDialog.open()
-                        }
+                        onTriggered: accountAdapter.addAccount()
                     }
 
-                    Dialog {
-                        id: customUrlDialog
+                    MenuItem {
+                        text: qsTr("Custom Control Server URL")
 
-                        modal: true
-                        anchors.centerIn: parent
-                        title: qsTr("Custom Control Server URL")
-
-                        standardButtons: Dialog.Ok | Dialog.Cancel
-
-                        ColumnLayout {
-                            anchors.fill: parent
-                            spacing: Theme.spacingUnit
-
-                            TextField {
-                                id: customUrlField
-                                Layout.fillWidth: true
-                                text: "https://"
-                                placeholderText: qsTr("URL:")
-
-                                onActiveFocusChanged: if (activeFocus)
-                                    selectAll()
-                            }
-                        }
-
-                        onAccepted: accountAdapter.loginWithCustomUrl(customUrlField.text.trim())
+                        onTriggered: customUrlDialog.open()
                     }
                 }
 
-                Item {
-                    Layout.fillWidth: true
+                // The dialog is anchored to the window overlay so it centres on the whole page,
+                // not on the little button column.
+                Dialog {
+                    id: customUrlDialog
+
+                    modal: true
+                    parent: Overlay.overlay
+
+                    anchors.centerIn: parent
+
+                    title: qsTr("Custom Control Server URL")
+
+                    standardButtons: Dialog.Ok | Dialog.Cancel
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: Theme.spacingUnit
+
+                        TextField {
+                            id: customUrlField
+                            Layout.fillWidth: true
+                            text: "https://"
+                            placeholderText: qsTr("URL:")
+
+                            onActiveFocusChanged: if (activeFocus)
+                                selectAll()
+                        }
+                    }
+
+                    onAccepted: accountAdapter.loginWithCustomUrl(customUrlField.text.trim())
                 }
             }
         }
 
         // ------------------------------------------------------------------ Account details card
-        Rectangle {
+        Card {
             Layout.fillWidth: true
-            Layout.alignment: Qt.AlignTop
-
-            radius: Theme.cardRadius
-            color: Theme.cardBackground
-            border.color: Theme.cardBorder
-            border.width: 1
+            Layout.fillHeight: true
 
             // The details only exist while an account is selected, as lblUsername & co. did.
             visible: accountAdapter.hasAccountDetails
@@ -222,8 +208,9 @@ Item {
                         sourceSize.width: 92
                         sourceSize.height: 92
 
-                        // A null pixmap means "no picture yet"; show the fallback instead.
-                        source: accountAdapter.profilePic.isNull ? "qrc:/tray/dark-on" : accountAdapter.profilePic
+                        // No URL means "no picture yet"; show the fallback instead. Image loads
+                        // the URL itself, so the adapter's cached pixmap is not needed here.
+                        source: accountAdapter.profilePicUrl.length > 0 ? accountAdapter.profilePicUrl : "qrc:/tray/dark-on"
                     }
                 }
 
@@ -238,63 +225,26 @@ Item {
                 }
 
                 // Tailnet / Email / Status rows with bold titles, as the widget had.
-                RowLayout {
-                    Layout.topMargin: Theme.spacingUnit
-
-                    Label {
-                        Layout.minimumWidth: 90
-                        text: qsTr("Tailnet")
-
-                        font.bold: true
-                        color: Theme.textPrimary
-                    }
-
-                    Label {
-                        Layout.fillWidth: true
-
-                        text: accountAdapter.loginName
-                        elide: Text.ElideRight
-
-                        color: Theme.textSecondary
-                    }
+                DetailRow {
+                    label: qsTr("Tailnet")
+                    value: accountAdapter.loginName
                 }
 
-                RowLayout {
-                    Label {
-                        Layout.minimumWidth: 90
-                        text: qsTr("Email")
-
-                        font.bold: true
-                        color: Theme.textPrimary
-                    }
-
-                    Label {
-                        Layout.fillWidth: true
-
-                        text: accountAdapter.email
-                        elide: Text.ElideRight
-
-                        color: Theme.textSecondary
-                    }
+                DetailRow {
+                    label: qsTr("Email")
+                    value: accountAdapter.email
                 }
 
-                RowLayout {
-                    Label {
-                        Layout.minimumWidth: 90
-                        text: qsTr("Status")
+                DetailRow {
+                    label: qsTr("Status")
+                    value: accountAdapter.backendState
+                }
 
-                        font.bold: true
-                        color: Theme.textPrimary
-                    }
+                DetailRow {
+                    visible: accountAdapter.selectedAccountIsActive && accountAdapter.keyExpiry.length > 0
 
-                    Label {
-                        Layout.fillWidth: true
-
-                        text: accountAdapter.backendState
-                        elide: Text.ElideRight
-
-                        color: Theme.textSecondary
-                    }
+                    label: qsTr("Key expires")
+                    value: accountAdapter.keyExpiry
                 }
 
                 // Logout / Admin console for the active account; Activate Account otherwise.
@@ -331,27 +281,6 @@ Item {
                     }
                 }
 
-                RowLayout {
-                    visible: accountAdapter.selectedAccountIsActive && accountAdapter.keyExpiry.length > 0
-
-                    Label {
-                        Layout.minimumWidth: 90
-                        text: qsTr("Key expires")
-
-                        font.bold: true
-                        color: Theme.textPrimary
-                    }
-
-                    Label {
-                        Layout.fillWidth: true
-
-                        text: accountAdapter.keyExpiry
-                        elide: Text.ElideRight
-
-                        color: Theme.textSecondary
-                    }
-                }
-
                 Button {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.topMargin: Theme.spacingUnit
@@ -366,6 +295,32 @@ Item {
                     Layout.fillHeight: true
                 }
             }
+        }
+    }
+
+    /// One label/value detail row, as the widget's bold-title + value rows were laid out.
+    component DetailRow: RowLayout {
+        property string label
+        property string value
+
+        Layout.fillWidth: true
+
+        Label {
+            Layout.minimumWidth: 90
+
+            text: label
+            font.bold: true
+
+            color: Theme.textPrimary
+        }
+
+        Label {
+            Layout.fillWidth: true
+
+            text: value
+            elide: Text.ElideRight
+
+            color: Theme.textSecondary
         }
     }
 }

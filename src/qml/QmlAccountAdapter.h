@@ -124,6 +124,11 @@ class QmlAccountAdapter final : public QObject {
     /// The active account's profile picture, or an empty pixmap when there is none.
     Q_PROPERTY(QPixmap profilePic READ profilePic NOTIFY statusChanged)
 
+    /// The URL the active account's profile picture was fetched from, empty when there is none.
+    /// QML loads this straight into an Image; the pixmap above stays for callers that want the
+    /// cached, scaled bitmap.
+    Q_PROPERTY(QString profilePicUrl READ profilePicUrl NOTIFY statusChanged)
+
 public:
     explicit QmlAccountAdapter(TailRunner* runner, QObject* parent = nullptr);
 
@@ -144,6 +149,8 @@ public:
     [[nodiscard]] QString keyExpiry() const { return m_keyExpiry; }
 
     [[nodiscard]] QPixmap profilePic() const { return m_profilePic; }
+
+    [[nodiscard]] QString profilePicUrl() const { return m_profilePicUrl; }
 
     /// Called by MainWindow when the daemon reports its account list.
     void onAccountsListed(const QList<TailAccountInfo>& foundAccounts);
@@ -196,6 +203,7 @@ private:
     QString m_keyExpiry{};
 
     QPixmap m_profilePic{};
+    QString m_profilePicUrl{};
     std::unique_ptr<QNetworkAccessManager> pNetworkManager;
 
     /// Keyed on the profile picture URL so re-selecting an account does not fetch again. An empty

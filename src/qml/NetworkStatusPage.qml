@@ -70,7 +70,11 @@ Item {
                         }
                     }
 
-                    Rectangle { Layout.fillWidth: true; height: 1; color: Theme.separator }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: 1
+                        color: Theme.separator
+                    }
 
                     ListView {
                         id: reportList
@@ -140,7 +144,9 @@ Item {
                 }
             }
 
-            Item { Layout.fillHeight: true }
+            Item {
+                Layout.fillHeight: true
+            }
         }
     }
 }

@@ -94,10 +94,17 @@ public:
     [[nodiscard]] QString preferedTheme() const;
     void setPreferedTheme(const QString& theme);
 
+    /// The current theme override, for binding the QML property.
+    [[nodiscard]] QString themeOverride() const;
+
 signals:
     /// Emitted after any write so the QML bindings re-evaluate. The values are pulled from
     /// TailSettings on every read, so there is no cached state to keep in sync.
     void changed();
+
+    /// Emitted only when the theme override changes, so MainWindow can refresh the tray icons
+    /// and QML colours without re-running the full settings sync.
+    void themeOverrideChanged();
 
 private:
     TailSettings& settings;
@@ -105,6 +112,9 @@ private:
     /// The advertise routes, mirrored from the daemon's current settings by MainWindow so the
     /// settings page can show them. The adapter has no runner of its own.
     QStringList m_advertisedRoutes{};
+
+    /// Mirror of the last theme override, so we can tell real changes from no-ops.
+    QString m_themeOverride;
 };
 
 #endif // QMLSETTINGSADAPTER_H

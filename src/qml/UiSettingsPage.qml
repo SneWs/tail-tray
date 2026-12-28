@@ -44,9 +44,18 @@ Item {
 
                     // Follow System = "", Dark = "dark", Light = "light", as the widget had it.
                     model: ListModel {
-                        ListElement { name: qsTr("Follow System"); value: "" }
-                        ListElement { name: qsTr("Dark"); value: "dark" }
-                        ListElement { name: qsTr("Light"); value: "light" }
+                        ListElement {
+                            name: qsTr("Follow System")
+                            value: ""
+                        }
+                        ListElement {
+                            name: qsTr("Dark")
+                            value: "dark"
+                        }
+                        ListElement {
+                            name: qsTr("Light")
+                            value: "light"
+                        }
                     }
 
                     textRole: "name"
@@ -54,10 +63,10 @@ Item {
                     // The current value is the adapter's preferedTheme.
                     currentIndex: {
                         const theme = settingsAdapter.preferedTheme;
-
-                        if (theme === "dark") return 1;
-                        if (theme === "light") return 2;
-
+                        if (theme === "dark")
+                            return 1;
+                        if (theme === "light")
+                            return 2;
                         return 0; // Follow System, or anything unrecognised
                     }
 
@@ -65,9 +74,13 @@ Item {
                 }
             }
 
-            Item { Layout.fillWidth: true }
+            Item {
+                Layout.fillWidth: true
+            }
         }
 
-        Item { Layout.fillHeight: true }
+        Item {
+            Layout.fillHeight: true
+        }
     }
 }

@@ -40,6 +40,7 @@ Item {
 
                     delegate: Rectangle {
                         required property int index
+                        required property string id
                         required property string tailnet
                         required property string loginName
                         required property bool isActive
@@ -48,8 +49,7 @@ Item {
                         height: Math.max(implicitHeight, Theme.spacingUnit * 6)
 
                         radius: Theme.controlRadius
-                        color: accountsList.currentIndex === index ? Theme.selectionBackground
-                                                                   : (mouseArea.containsMouse ? Theme.controlHover : "transparent")
+                        color: accountsList.currentIndex === index ? Theme.selectionBackground : (mouseArea.containsMouse ? Theme.controlHover : "transparent")
 
                         ColumnLayout {
                             anchors.left: parent.left
@@ -90,10 +90,7 @@ Item {
                                 accountsList.currentIndex = index;
 
                                 // The id role is what the adapter keys its selection on.
-                                const m = accountAdapter.accounts;
-
-                                accountAdapter.selectedAccountId =
-                                    m.data(m.index(index, 0), Qt::UserRole + 1);
+                                accountAdapter.selectedAccountId = id;
                             }
                         }
                     }
@@ -153,7 +150,7 @@ Item {
                         id: customUrlDialog
 
                         modal: true
-                        anchors.centerIn: Overlay.overlay
+                        anchors.centerIn: parent
                         title: qsTr("Custom Control Server URL")
 
                         standardButtons: Dialog.Ok | Dialog.Cancel
@@ -163,13 +160,13 @@ Item {
                             spacing: Theme.spacingUnit
 
                             TextField {
-                                Layout.fillWidth: true
-
                                 id: customUrlField
+                                Layout.fillWidth: true
                                 text: "https://"
                                 placeholderText: qsTr("URL:")
 
-                                selectAllOnFocus: true
+                                onActiveFocusChanged: if (activeFocus)
+                                    selectAll()
                             }
                         }
 
@@ -177,7 +174,9 @@ Item {
                     }
                 }
 
-                Item { Layout.fillWidth: true }
+                Item {
+                    Layout.fillWidth: true
+                }
             }
         }
 
@@ -224,8 +223,7 @@ Item {
                         sourceSize.height: 92
 
                         // A null pixmap means "no picture yet"; show the fallback instead.
-                        source: accountAdapter.profilePic.isNull ? "qrc:/tray/dark-on"
-                                                                 : accountAdapter.profilePic
+                        source: accountAdapter.profilePic.isNull ? "qrc:/tray/dark-on" : accountAdapter.profilePic
                     }
                 }
 
@@ -303,7 +301,9 @@ Item {
                 RowLayout {
                     Layout.topMargin: Theme.spacingUnit
 
-                    Item { Layout.fillWidth: true }
+                    Item {
+                        Layout.fillWidth: true
+                    }
 
                     Button {
                         visible: accountAdapter.selectedAccountIsActive
@@ -326,7 +326,9 @@ Item {
                         onClicked: accountAdapter.switchToAccount(accountAdapter.selectedAccountId)
                     }
 
-                    Item { Layout.fillWidth: true }
+                    Item {
+                        Layout.fillWidth: true
+                    }
                 }
 
                 RowLayout {
@@ -360,7 +362,9 @@ Item {
                     onClicked: accountAdapter.addAccount()
                 }
 
-                Item { Layout.fillHeight: true }
+                Item {
+                    Layout.fillHeight: true
+                }
             }
         }
     }

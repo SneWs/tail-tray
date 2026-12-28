@@ -79,7 +79,11 @@ Item {
                         }
                     }
 
-                    Rectangle { Layout.fillWidth: true; height: 1; color: Theme.separator }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: 1
+                        color: Theme.separator
+                    }
 
                     // The rows. Selection is intentionally not kept, as NoSelection did; Remove
                     // asks for the drive index from the row itself.
@@ -155,7 +159,9 @@ Item {
                 Layout.fillWidth: true
                 spacing: Theme.spacingUnit
 
-                Item { Layout.fillWidth: true }
+                Item {
+                    Layout.fillWidth: true
+                }
 
                 Button {
                     text: qsTr("Add")
@@ -211,9 +217,7 @@ Item {
                     text: qsTr("...")
 
                     onClicked: {
-                        const picked = appAdapter.selectTailDriveMountPath(
-                            mountPathField.text);
-
+                        const picked = appAdapter.selectTailDriveMountPath(mountPathField.text);
                         if (picked.length > 0)
                             mountPathField.text = picked;
                     }
@@ -248,28 +252,26 @@ Item {
                         wrapMode: Text.WordWrap
                         textFormat: Text.RichText
 
-                        onLinkActivated: (link) => Qt.openUrlExternally(link)
+                        onLinkActivated: link => Qt.openUrlExternally(link)
 
-                        text: qsTr("On Linux, to be able to mount shares from other machines you will need to do some setup first:\n\n" +
-                                   "Make sure to add http://100.100.100.100:8080 to your ~/.davfs2/secrets file\n\n" +
-                                   "The file itself contains documentation on how to define this. For username you can enter Guest and leave password empty. " +
-                                   "Read more over at <a href=\"https://wiki.archlinux.org/title/Davfs2\" style=\"color: %1; text-decoration: underline;\">https://wiki.archlinux.org/title/Davfs2</a> " +
-                                   "and at Tailscale <a href=\"https://tailscale.com/kb/1369/taildrive?tab=linux\" style=\"color: %1; text-decoration: underline;\">https://tailscale.com/kb/1369/taildrive?tab=linux</a>")
-                            .arg(Theme.link.toString())
+                        text: qsTr("On Linux, to be able to mount shares from other machines you will need to do some setup first:\n\n" + "Make sure to add http://100.100.100.100:8080 to your ~/.davfs2/secrets file\n\n" + "The file itself contains documentation on how to define this. For username you can enter Guest and leave password empty. " + "Read more over at <a href=\"https://wiki.archlinux.org/title/Davfs2\" style=\"color: %1; text-decoration: underline;\">https://wiki.archlinux.org/title/Davfs2</a> " + "and at Tailscale <a href=\"https://tailscale.com/kb/1369/taildrive?tab=linux\" style=\"color: %1; text-decoration: underline;\">https://tailscale.com/kb/1369/taildrive?tab=linux</a>").arg(Theme.link)
 
                         color: Theme.textSecondary
                     }
 
-                    Item { Layout.fillHeight: true }
+                    Item {
+                        Layout.fillHeight: true
+                    }
 
                     RowLayout {
                         spacing: Theme.spacingUnit
 
-                        Item { Layout.fillWidth: true }
+                        Item {
+                            Layout.fillWidth: true
+                        }
 
                         Button {
-                            text: tailDriveAdapter.davFsSetupNeeded ? qsTr("Fix it for me")
-                                                                    : qsTr("Configured and ready")
+                            text: tailDriveAdapter.davFsSetupNeeded ? qsTr("Fix it for me") : qsTr("Configured and ready")
 
                             enabled: tailDriveAdapter.davFsSetupNeeded
 
@@ -279,7 +281,9 @@ Item {
                 }
             }
 
-            Item { Layout.fillHeight: true }
+            Item {
+                Layout.fillHeight: true
+            }
         }
     }
 }

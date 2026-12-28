@@ -17,15 +17,35 @@ Rectangle {
 
     // The pages, in tab order. Account is always available; the rest follow the connection state
     // exactly like the disabled tabs did.
-    property var pageEntries: [
-        { name: "account", title: qsTr("Account"), icon: "user-offline" },
-        { name: "settings", title: qsTr("Settings"), icon: "preferences-system-network" },
-        { name: "tailDrive", title: qsTr("Tail Drive"), icon: "drive-removable-media" },
-        { name: "devices", title: qsTr("Devices"), icon: "network-server" },
-        { name: "networkStatus", title: qsTr("Network Status"), icon: "network-wired" },
-        { name: "uiSettings", title: qsTr("UI Settings"), icon: "preferences-other" },
-        { name: "about", title: qsTr("About"), icon: "help-about" }
-    ]
+    property var pageEntries: [{
+            "name": "account",
+            "title": qsTr("Account"),
+            "icon": "user-offline"
+        }, {
+            "name": "settings",
+            "title": qsTr("Settings"),
+            "icon": "preferences-system-network"
+        }, {
+            "name": "tailDrive",
+            "title": qsTr("Tail Drive"),
+            "icon": "drive-removable-media"
+        }, {
+            "name": "devices",
+            "title": qsTr("Devices"),
+            "icon": "network-server"
+        }, {
+            "name": "networkStatus",
+            "title": qsTr("Network Status"),
+            "icon": "network-wired"
+        }, {
+            "name": "uiSettings",
+            "title": qsTr("UI Settings"),
+            "icon": "preferences-other"
+        }, {
+            "name": "about",
+            "title": qsTr("About"),
+            "icon": "help-about"
+        }]
 
     /// Tab names that only exist / are clickable while connected.
     readonly property var connectedOnlyTabs: ["settings", "tailDrive", "devices", "networkStatus"]
@@ -37,22 +57,20 @@ Rectangle {
     function isTabEnabled(entry) {
         if (entry.name === "account" || entry.name === "uiSettings" || entry.name === "about")
             return true;
-
         if (tailDriveOnlyTabs.indexOf(entry.name) !== -1 && !appAdapter.tailDriveAvailable)
             return false;
-
         if (connectedOnlyTabs.indexOf(entry.name) !== -1)
             return appAdapter.connected;
-
         return true;
     }
 
     /// Keeps the current tab valid: when it becomes unavailable (disconnected, tail drive off),
     /// fall back to Account like the widget's jump-to-index-0 did.
     function ensureValidTab() {
-        if (isTabEnabled({ name: tabController.currentTab }))
+        if (isTabEnabled({
+                "name": tabController.currentTab
+            }))
             return;
-
         tabController.currentTab = "account";
     }
 
@@ -89,7 +107,9 @@ Rectangle {
                     }
                 }
 
-                Item { Layout.fillWidth: true }
+                Item {
+                    Layout.fillWidth: true
+                }
             }
         }
 
@@ -103,25 +123,41 @@ Rectangle {
                     if (root.pageEntries[i].name === tabController.currentTab)
                         return i;
                 }
-
                 return 0;
             }
 
             // Account is always present, so it can be a direct child.
-            AccountPage {}
+            AccountPage {
+            }
 
             // The optional pages are Loader-backed so the DAVFS-only adapter and its page do not
             // exist at all when tail drive is missing. The rest are plain children since the
             // adapters behind them always exist; the loaders keep StackLayout indices aligned.
-            Loader { sourceComponent: settingsLoader }
-            Loader { sourceComponent: tailDriveLoader }
-            DevicesPage {}
-            NetworkStatusPage {}
-            UiSettingsPage {}
-            AboutPage {}
+            Loader {
+                sourceComponent: settingsLoader
+            }
+            Loader {
+                sourceComponent: tailDriveLoader
+            }
+            DevicesPage {
+            }
+            NetworkStatusPage {
+            }
+            UiSettingsPage {
+            }
+            AboutPage {
+            }
 
-            Component { id: settingsLoader; SettingsPage {} }
-            Component { id: tailDriveLoader; TailDrivePage {} }
+            Component {
+                id: settingsLoader
+                SettingsPage {
+                }
+            }
+            Component {
+                id: tailDriveLoader
+                TailDrivePage {
+                }
+            }
         }
 
         // ------------------------------------------------------------------ Close row

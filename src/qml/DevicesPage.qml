@@ -13,6 +13,12 @@ Item {
     property var onlinePeers: []
     property var offlinePeers: []
 
+    // Qt 6.4's QML parser rejects scoped enums (Qt::UserRole) inside JS expressions, so the role
+    // values are mirrored here as plain numbers. They match QmlDevicesModel::Roles in C++.
+    readonly property int roleDisplayName: 102
+    readonly property int roleIpAddress: 103
+    readonly property int roleIsOnline: 104
+
     function rebuildGroups() {
         const online = [];
         const offline = [];
@@ -22,7 +28,7 @@ Item {
         for (var i = 0; i < m.count; ++i) {
             const idx = m.index(i, 0);
 
-            if (m.data(idx, Qt::UserRole + 4)) // IsOnlineRole
+            if (m.data(idx, root.roleIsOnline)) // IsOnlineRole
                 online.push({ index: i });
             else
                 offline.push({ index: i });
@@ -290,13 +296,13 @@ Item {
         function deviceName(peerIndex) {
             const m = deviceAdapter.devices;
 
-            return String(m.data(m.index(peerIndex, 0), Qt::UserRole + 2)); // DisplayNameRole
+            return String(m.data(m.index(peerIndex, 0), root.roleDisplayName)); // DisplayNameRole
         }
 
         function deviceIp(peerIndex) {
             const m = deviceAdapter.devices;
 
-            return String(m.data(m.index(peerIndex, 0), Qt::UserRole + 3)); // IpAddressRole
+            return String(m.data(m.index(peerIndex, 0), root.roleIpAddress)); // IpAddressRole
         }
 
         /// The peer's tailscale IPs, as the old context menu listed them.

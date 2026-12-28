@@ -27,6 +27,7 @@
 #include <QQmlContext>
 #include <QQuickWidget>
 #include <QVBoxLayout>
+#include <QWidget>
 
 namespace {
 #if defined(WINDOWS_BUILD)
@@ -171,9 +172,10 @@ MainWindow::MainWindow(QWidget *parent)
     connect(pScriptManager.get(), &ScriptManager::availableScriptsChanged, this,
             &MainWindow::onScriptManagerScriptsChanged);
 
-    // Theme override: the UI settings page writes through QmlSettingsAdapter and
-    // then asks for a refresh here, as the combo handler did.
-    connect(settingsAdapter.get(), &QmlSettingsAdapter::changed, this, [this]() {
+    // Theme override: the UI settings page writes through QmlSettingsAdapter and then asks for
+    // a refresh here, as the combo handler did. Only fires on actual theme changes — the plain
+    // `changed` signal is emitted after every setting write and must not re-enter syncSettingsToUi.
+    connect(settingsAdapter.get(), &QmlSettingsAdapter::themeOverrideChanged, this, [this]() {
         const auto theme = settings.preferedTheme();
         qDebug() << "Theme override selected: " << theme;
         themeManager.setOverride(theme);
@@ -217,9 +219,14 @@ void MainWindow::setupQuickWidget() {
 #endif
 
     quickWidget->setResizeMode(QQuickWidget::SizeRootObjectToView);
-    quickWidget->setSource(QUrl("qrc:/qml/MainWindow.qml"));
 
-    centralWidget()->layout()->addWidget(quickWidget);
+    auto* central = new QWidget(this);
+    auto* layout = new QVBoxLayout(central);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->addWidget(quickWidget);
+    setCentralWidget(central);
+
+    quickWidget->setSource(QUrl("qrc:/qml/MainWindow.qml"));
 }
 
 void MainWindow::shutdown() const {

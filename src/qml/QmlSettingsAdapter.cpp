@@ -4,7 +4,8 @@
 
 QmlSettingsAdapter::QmlSettingsAdapter(TailSettings& s, QObject* parent)
     : QObject(parent)
-    , settings(s) { }
+    , settings(s)
+    , m_themeOverride(settings.preferedTheme()) { }
 
 bool QmlSettingsAdapter::allowIncomingConnections() const {
     return settings.allowIncomingConnections();
@@ -145,8 +146,17 @@ QString QmlSettingsAdapter::preferedTheme() const {
     return settings.preferedTheme();
 }
 
+QString QmlSettingsAdapter::themeOverride() const {
+    return settings.preferedTheme();
+}
+
 void QmlSettingsAdapter::setPreferedTheme(const QString& theme) {
     settings.preferedTheme(theme);
 
     emit changed();
+
+    if (m_themeOverride != theme) {
+        m_themeOverride = theme;
+        emit themeOverrideChanged();
+    }
 }

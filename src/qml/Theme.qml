@@ -1,5 +1,4 @@
 pragma Singleton
-
 import QtQuick
 
 /// The single source of colours, spacing and radii for every QML page.
@@ -43,8 +42,7 @@ QtObject {
 
     readonly property color separator: isDarkMode ? "#32363f" : "#dcdee1"
 
-    readonly property color rowAlternating: isDarkMode ? Qt.darker(cardBackground, 1.06)
-                                                         : Qt.lighter(cardBackground, 0.985)
+    readonly property color rowAlternating: isDarkMode ? Qt.darker(cardBackground, 1.06) : Qt.lighter(cardBackground, 0.985)
 
     readonly property color onlineDot: isDarkMode ? "#3ddc84" : "#1f9d57"
     readonly property color offlineDot: isDarkMode ? "#6b7280" : "#9ca3af"

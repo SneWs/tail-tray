@@ -25,7 +25,9 @@ Item {
                 Layout.fillWidth: true
                 spacing: Theme.spacingDouble
 
-                Item { Layout.fillWidth: true }
+                Item {
+                    Layout.fillWidth: true
+                }
 
                 Rectangle {
                     width: 92
@@ -71,7 +73,9 @@ Item {
                     }
                 }
 
-                Item { Layout.fillWidth: true }
+                Item {
+                    Layout.fillWidth: true
+                }
             }
 
             // ------------------------------------------------------------------ Trademark + copyright
@@ -91,8 +95,7 @@ Item {
 
                 wrapMode: Text.WordWrap
 
-                text: qsTr("© 2024 Tailscale Inc. All rights reserved. " +
-                           "Tailscale is a registered trademark of Tailscale Inc.")
+                text: qsTr("© 2024 Tailscale Inc. All rights reserved. " + "Tailscale is a registered trademark of Tailscale Inc.")
 
                 color: Theme.textSecondary
             }
@@ -105,11 +108,9 @@ Item {
                 wrapMode: Text.WordWrap
 
                 textFormat: Text.RichText
-                onLinkActivated: (link) => Qt.openUrlExternally(link)
+                onLinkActivated: link => Qt.openUrlExternally(link)
 
-                text: qsTr("<b>This software is not affiliated with Tailscale in any way, shape or form</b>. " +
-                           "It's developed as an open source alternative with the intention of better " +
-                           "integrating Tailscale with the Plasma desktop.")
+                text: qsTr("<b>This software is not affiliated with Tailscale in any way, shape or form</b>. " + "It's developed as an open source alternative with the intention of better " + "integrating Tailscale with the Plasma desktop.")
 
                 color: Theme.textSecondary
             }
@@ -121,18 +122,16 @@ Item {
 
                 wrapMode: Text.WordWrap
                 textFormat: Text.RichText
-                onLinkActivated: (link) => Qt.openUrlExternally(link)
+                onLinkActivated: link => Qt.openUrlExternally(link)
 
-                text: qsTr("Written and maintained by " +
-                           "<a href=\"mailto:marcus@grenangen.se\" style=\"color: %1; text-decoration: underline;\">marcus@grenangen.se</a>. " +
-                           "Please visit the repo over at <a href=\"https://github.com/SneWs/tail-tray\" style=\"color: %1; text-decoration: underline;\">https://github.com/SneWs/tail-tray</a> " +
-                           "for more information")
-                    .arg(Theme.link.toString())
+                text: qsTr("Written and maintained by " + "<a href=\"mailto:marcus@grenangen.se\" style=\"color: %1; text-decoration: underline;\">marcus@grenangen.se</a>. " + "Please visit the repo over at <a href=\"https://github.com/SneWs/tail-tray\" style=\"color: %1; text-decoration: underline;\">https://github.com/SneWs/tail-tray</a> " + "for more information").arg(Theme.link)
 
                 color: Theme.textSecondary
             }
 
-            Item { Layout.fillHeight: true }
+            Item {
+                Layout.fillHeight: true
+            }
         }
     }
 }

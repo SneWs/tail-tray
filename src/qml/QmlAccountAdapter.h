@@ -64,6 +64,15 @@ public:
         }
     }
 
+    [[nodiscard]] QHash<int, QByteArray> roleNames() const override {
+        return {
+            { IdRole, "id" },
+            { TailnetRole, "tailnet" },
+            { LoginNameRole, "loginName" },
+            { IsActiveRole, "isActive" },
+        };
+    }
+
 signals:
     void accountsChanged();
 

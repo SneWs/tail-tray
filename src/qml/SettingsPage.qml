@@ -43,7 +43,9 @@ ScrollView {
                         onCheckedChanged: settingsAdapter.useTailscaleDns = checked
                     }
 
-                    Item { Layout.fillWidth: true }
+                    Item {
+                        Layout.fillWidth: true
+                    }
 
                     Button {
                         text: qsTr("Manage...")
@@ -81,14 +83,14 @@ ScrollView {
                 spacing: Theme.spacingUnit
 
                 Label {
-                    text: settingsAdapter.advertisedRouteCount > 0
-                        ? qsTr("Advertising %1 routes").arg(settingsAdapter.advertisedRouteCount)
-                        : qsTr("No routes advertised")
+                    text: settingsAdapter.advertisedRouteCount > 0 ? qsTr("Advertising %1 routes").arg(settingsAdapter.advertisedRouteCount) : qsTr("No routes advertised")
 
                     color: Theme.textSecondary
                 }
 
-                Item { Layout.fillWidth: true }
+                Item {
+                    Layout.fillWidth: true
+                }
 
                 Button {
                     text: qsTr("Manage...")
@@ -157,7 +159,9 @@ ScrollView {
                     color: Theme.textMuted
                 }
 
-                Item { Layout.fillWidth: true }
+                Item {
+                    Layout.fillWidth: true
+                }
 
                 Button {
                     text: qsTr("Manage...")
@@ -201,7 +205,7 @@ ScrollView {
                 PathRow {
                     pathText: settingsAdapter.tailFilesDefaultSavePath
 
-                    onPathPicked: (path) => {
+                    onPathPicked: path => {
                         settingsAdapter.tailFilesDefaultSavePath = path;
 
                         // The widget restarted the receiver right away, as
@@ -209,7 +213,7 @@ ScrollView {
                         appAdapter.startListeningForIncomingFiles();
                     }
 
-                    onPathChanged: (path) => settingsAdapter.tailFilesDefaultSavePath = path
+                    onPathChanged: path => settingsAdapter.tailFilesDefaultSavePath = path
                 }
             }
         }
@@ -231,18 +235,19 @@ ScrollView {
                 PathRow {
                     pathText: settingsAdapter.tailScriptFilesSavePath
 
-                    onPathPicked: (path) => {
+                    onPathPicked: path => {
                         settingsAdapter.tailScriptFilesSavePath = path;
-
                         appAdapter.startListeningForIncomingFiles();
                     }
 
-                    onPathChanged: (path) => settingsAdapter.tailScriptFilesSavePath = path
+                    onPathChanged: path => settingsAdapter.tailScriptFilesSavePath = path
                 }
             }
         }
 
-        Item { Layout.fillHeight: true }
+        Item {
+            Layout.fillHeight: true
+        }
     }
 
     // ------------------------------------------------------------------ Inline components
@@ -278,6 +283,7 @@ ScrollView {
     /// A checkbox row with the label to its right, as chkAllowIncomingCnx & co. were laid out.
     component CheckBoxRow: RowLayout {
         property string text
+        property bool checked
 
         Layout.fillWidth: true
         spacing: Theme.spacingUnit
@@ -331,7 +337,6 @@ ScrollView {
 
             onClicked: {
                 const picked = appAdapter.selectFolder(qsTr("Select folder"), pathField.text);
-
                 if (picked.length > 0) {
                     pathField.text = picked;
                     parent.pathPicked(picked);

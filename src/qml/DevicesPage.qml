@@ -16,7 +16,7 @@ Item {
         // ------------------------------------------------------------------ Online card
         Card {
             Layout.fillWidth: true
-            Layout.alignment: Qt.AlignVCenter
+            Layout.fillHeight: true
 
             ColumnLayout {
                 anchors.fill: parent
@@ -63,7 +63,7 @@ Item {
         // ------------------------------------------------------------------ Offline card
         Card {
             Layout.fillWidth: true
-            Layout.alignment: Qt.AlignVCenter
+            Layout.fillHeight: true
 
             ColumnLayout {
                 anchors.fill: parent

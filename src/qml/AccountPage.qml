@@ -11,6 +11,42 @@ Item {
     // The list needs room for its own content, as lstAccounts did.
     readonly property int minimumListWidth: 240
 
+    /// Selects the active account so its details show without a click; falls back to the first
+    /// row when none is marked active. Runs on model changes and once at startup, because the
+    /// backend can answer before this page exists (then no change signal ever arrives).
+    function selectAccount() {
+        accountsList.currentIndex = -1;
+        accountAdapter.selectedAccountId = "";
+
+        const count = accountsList.count;
+
+        // The delegate already received working role values (the rows render tailnet/loginName),
+        // so read them back through the list's own accessor instead of calling data() by hand:
+        // QAbstractItemModel::data returns {} for unknown roles and QVariant{} stringifies to
+        // undefined in this Qt build. currentIndex plus the delegate's exposed properties are the
+        // reliable path.
+        for (var i = 0; i < count; ++i) {
+            accountsList.currentIndex = i;
+
+            const item = accountsList.currentItem;
+            const isActive = item ? item.isActive : false;
+
+            if (isActive) {
+                accountAdapter.selectedAccountId = String(item.id);
+
+                return;
+            }
+        }
+
+        if (count > 0) {
+            accountsList.currentIndex = 0;
+
+            const item = accountsList.currentItem;
+
+            accountAdapter.selectedAccountId = item ? String(item.id) : "";
+        }
+    }
+
     RowLayout {
         id: row
 
@@ -97,38 +133,19 @@ Item {
                         }
                     }
 
-                    // Qt 6.4's QML parser rejects scoped enums in JS, so the role values are
-                    // mirrored here as plain numbers; they match QmlAccountsModel::Roles.
-                    readonly property int roleAccountId: 101
-                    readonly property int roleIsActive: 104
-
                     // Clear the selection when the model is rebuilt, as onAccountsListed did.
                     Connections {
                         target: accountAdapter
 
                         function onAccountsChanged() {
-                            accountsList.currentIndex = -1;
-                            accountAdapter.selectedAccountId = "";
-
-                            // Select the active account right away so its details show without a
-                            // click; fall back to the first row when none is marked active.
-                            const m = accountAdapter.accounts;
-
-                            for (var i = 0; i < m.count; ++i) {
-                                if (m.data(m.index(i, 0), roleIsActive)) {
-                                    accountsList.currentIndex = i;
-                                    accountAdapter.selectedAccountId = String(m.data(m.index(i, 0), roleAccountId));
-
-                                    return;
-                                }
-                            }
-
-                            if (m.count > 0) {
-                                accountsList.currentIndex = 0;
-                                accountAdapter.selectedAccountId = String(m.data(m.index(0, 0), roleAccountId));
-                            }
+                            root.selectAccount();
                         }
                     }
+
+                    // The model can already be populated when this page is created (the backend
+                    // answers before the window opens), so onAccountsChanged never fires. Pick the
+                    // same account up front in that case.
+                    Component.onCompleted: Qt.callLater(root.selectAccount)
 
                     // Only an empty list gets the placeholder; a populated one always has a
                     // selection thanks to the auto-select above.

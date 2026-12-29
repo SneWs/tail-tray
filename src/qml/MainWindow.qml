@@ -108,30 +108,39 @@ Rectangle {
                 color: Theme.controlBackground
             }
 
-            Row {
+            // The tabs are positioned with explicit x bindings instead of a Row: QQuickRow never
+            // ran its layout pass here (every delegate stayed at x = 0 and the labels piled up
+            // on top of each other), so the strip positions them by index instead.
+            Item {
                 id: tabRepeaterRow
 
                 anchors.verticalCenter: parent.verticalCenter
-                x: (parent.width - tabStrip.width) / 2 + Theme.spacingHalf
+                height: parent.height - Theme.spacingUnit * 2
+                width: tabStrip.width
 
-                spacing: Theme.spacingHalf
+                x: (parent.width - width) / 2 + Theme.spacingHalf
 
                 Repeater {
                     model: root.pageEntries
 
                     delegate: Rectangle {
                         required property var modelData
+                        required property int index
 
                         // Each tab takes an equal share of the strip; the eliding label keeps it
                         // readable when the window gets narrow.
-                        width: (tabStrip.width - Theme.spacingHalf * (root.tabCount - 1)) / root.tabCount
+                        readonly property real tabWidth: (tabStrip.width - Theme.spacingHalf * (root.tabCount - 1)) / root.tabCount
+
+                        x: index * (tabWidth + Theme.spacingHalf)
+                        width: tabWidth
+                        anchors.verticalCenter: parent.verticalCenter
                         height: parent.height
 
                         radius: Theme.controlRadius
 
                         color: tabController.currentTab === modelData.name ? Theme.accent
                              : (tabMouse.pressed ? Theme.controlPressed
-                                : (tabMouse.containsMouse ? Theme.controlHover : "transparent"))
+                                 : (tabMouse.containsMouse ? Theme.controlHover : "transparent"))
 
                         opacity: root.isTabEnabled(modelData) ? 1.0 : 0.45
 

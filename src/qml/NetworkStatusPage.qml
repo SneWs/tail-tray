@@ -20,6 +20,10 @@ ScrollView {
         Card {
             Layout.fillWidth: true
 
+            // The report list fills the remaining height, which contributes nothing to the layout's
+            // implicit size; without a floor the card would collapse to just its header row.
+            Layout.minimumHeight: Theme.spacingUnit * 30
+
             ColumnLayout {
                 anchors.fill: parent
 

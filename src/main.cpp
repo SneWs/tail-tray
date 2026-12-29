@@ -108,9 +108,11 @@ int main(int argc, char** argv) {
 	// HACK: Workaround to make sure that the tray icon is updated correctly when style/theme changes
     {
         w.show();
-        QTimer::singleShot(100, &w, [&w]() {
-            w.hide();
-        });
+        if (!qEnvironmentVariableIsSet("TAIL_TRAY_STAY_VISIBLE")) {
+            QTimer::singleShot(100, &w, [&w]() {
+                w.hide();
+            });
+        }
     }
 
     auto ec = a.exec();

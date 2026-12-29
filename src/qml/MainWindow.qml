@@ -47,6 +47,10 @@ Rectangle {
             "icon": "help-about"
         }]
 
+    /// The number of tabs. The delegate width bindings read this instead of the Repeater's own
+    /// count: going through the Repeater id made the width chain evaluate to zero on startup.
+    readonly property int tabCount: pageEntries.length
+
     /// Tab names that only exist / are clickable while connected.
     readonly property var connectedOnlyTabs: ["settings", "tailDrive", "devices", "networkStatus"]
 
@@ -97,7 +101,7 @@ Rectangle {
                 anchors.centerIn: parent
 
                 height: parent.height - Theme.spacingUnit
-                width: Math.min(tabRepeater.count * (Theme.tabWidth + Theme.spacingHalf) - Theme.spacingHalf,
+                width: Math.min(root.tabCount * (Theme.tabWidth + Theme.spacingHalf) - Theme.spacingHalf,
                                 parent.width - Theme.spacingDouble)
 
                 radius: Theme.controlRadius
@@ -113,8 +117,6 @@ Rectangle {
                 spacing: Theme.spacingHalf
 
                 Repeater {
-                    id: tabRepeater
-
                     model: root.pageEntries
 
                     delegate: Rectangle {
@@ -122,7 +124,7 @@ Rectangle {
 
                         // Each tab takes an equal share of the strip; the eliding label keeps it
                         // readable when the window gets narrow.
-                        width: (tabStrip.width - Theme.spacingHalf * (tabRepeater.count - 1)) / tabRepeater.count
+                        width: (tabStrip.width - Theme.spacingHalf * (root.tabCount - 1)) / root.tabCount
                         height: parent.height
 
                         radius: Theme.controlRadius

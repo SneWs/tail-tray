@@ -12,12 +12,19 @@ Item {
     readonly property int minimumListWidth: 240
 
     RowLayout {
+        id: row
+
         anchors.fill: parent
         spacing: Theme.spacingDouble
 
         // ------------------------------------------------------------------ Account list + Add button
         ColumnLayout {
+            // Fixed-width column: preferred AND maximum, so a stretched RowLayout (which happened
+            // when the details card was hidden) cannot widen it, and aligned top-left like the
+            // widget UI's column was.
             Layout.preferredWidth: root.minimumListWidth
+            Layout.maximumWidth: root.minimumListWidth
+            Layout.alignment: Qt.AlignTop | Qt.AlignLeft
             Layout.fillHeight: true
             spacing: Theme.spacingUnit
 
@@ -90,6 +97,11 @@ Item {
                         }
                     }
 
+                    // Qt 6.4's QML parser rejects scoped enums in JS, so the role values are
+                    // mirrored here as plain numbers; they match QmlAccountsModel::Roles.
+                    readonly property int roleAccountId: 101
+                    readonly property int roleIsActive: 104
+
                     // Clear the selection when the model is rebuilt, as onAccountsListed did.
                     Connections {
                         target: accountAdapter
@@ -97,14 +109,33 @@ Item {
                         function onAccountsChanged() {
                             accountsList.currentIndex = -1;
                             accountAdapter.selectedAccountId = "";
+
+                            // Select the active account right away so its details show without a
+                            // click; fall back to the first row when none is marked active.
+                            const m = accountAdapter.accounts;
+
+                            for (var i = 0; i < m.count; ++i) {
+                                if (m.data(m.index(i, 0), roleIsActive)) {
+                                    accountsList.currentIndex = i;
+                                    accountAdapter.selectedAccountId = String(m.data(m.index(i, 0), roleAccountId));
+
+                                    return;
+                                }
+                            }
+
+                            if (m.count > 0) {
+                                accountsList.currentIndex = 0;
+                                accountAdapter.selectedAccountId = String(m.data(m.index(0, 0), roleAccountId));
+                            }
                         }
                     }
 
-                    // Nothing selected yet: show the placeholder like the widget's empty list.
+                    // Only an empty list gets the placeholder; a populated one always has a
+                    // selection thanks to the auto-select above.
                     Label {
                         anchors.centerIn: parent
 
-                        visible: accountsList.count === 0 || accountsList.currentIndex < 0
+                        visible: accountsList.count === 0
                         text: qsTr("No account selected")
 
                         color: Theme.textMuted

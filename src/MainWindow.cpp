@@ -226,6 +226,11 @@ void MainWindow::setupQuickWidget() {
     layout->addWidget(quickWidget);
     setCentralWidget(central);
 
+    // The old MainWindow.ui carried this geometry; the QML window has no .ui of its own, so it
+    // lands here. The minimum keeps the tab bar and the account list usable when narrowed.
+    setMinimumSize(588, 480);
+    resize(780, 640);
+
     quickWidget->setSource(QUrl("qrc:/qml/MainWindow.qml"));
 }
 

@@ -5,7 +5,27 @@
 #include <QApplication>
 #include <QDir>
 #include <QLocale>
+#include <QOffscreenSurface>
+#include <QOpenGLContext>
 #include <QTranslator>
+
+namespace {
+    /// True when the platform can actually create a GL context. RDP sessions and some VMs hand
+    /// out an X server whose GLX rejects every context, which makes QRhiGles2 fail deep inside
+    /// the quick widget's backing store; probing up front lets the app fall back to software
+    /// rendering instead of crashing on the first paint.
+    bool hasWorkingGl() {
+        QOffscreenSurface surface(nullptr);
+        surface.create();
+
+        if (!surface.isValid())
+            return false;
+
+        QOpenGLContext context;
+
+        return context.create() && context.isValid();
+    }
+}
 
 int main(int argc, char** argv) {
     QCoreApplication::setOrganizationName("grenangen");
@@ -13,6 +33,7 @@ int main(int argc, char** argv) {
     QCoreApplication::setApplicationName("tail-tray");
 
     SingleApplicationImpl a(argc, argv);
+
     if (!a.claimInstance()) {
         // --background (for autostart) only makes sure tail-tray runs, so the window stays put
         if (!QCoreApplication::arguments().contains("--background")) {
@@ -21,6 +42,14 @@ int main(int argc, char** argv) {
         }
         return 0;
     }
+
+    // The quick widget renders through the top-level window's backing store, whose RHI support
+    // creates a temporary GL context. On sessions without working GLX that creation fails and
+    // every paint crashes in rhiFlush; fall back to the software scene graph so it still shows.
+    // The probe needs the platform plugin, hence after the application object exists but before
+    // any quick window is created.
+    if (qEnvironmentVariableIsEmpty("QT_QUICK_BACKEND") && !hasWorkingGl())
+        qputenv("QT_QUICK_BACKEND", "software");
 
     QApplication::setQuitOnLastWindowClosed(false);
 

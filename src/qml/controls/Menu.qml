@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Templates as T
 import QtQuick.Controls
 import "qrc:/qml"
+import "qrc:/qml/controls"
 
 /// A compact menu: themed background and border, tight padding. The device and
 /// add-account popups use this; the Basic style's 40px-tall menu rows and grey
@@ -17,6 +18,9 @@ T.Menu {
     margins: 4
     overlap: 1
 
+    // Qualified so the delegate is this module's compact MenuItem, not the Basic
+    // style's: an unqualified name here would resolve through QtQuick.Controls'
+    // own scope and render palette-coloured (dark-on-dark) rows in dark mode.
     delegate: MenuItem { }
 
     contentItem: ListView {

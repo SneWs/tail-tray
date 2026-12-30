@@ -148,6 +148,16 @@ private:
     /// Builds the QQuickWidget, registers the adapters as context properties and loads the scene.
     void setupQuickWidget();
 
+    /// Applies a dark or light application palette to match the resolved theme. The QML pages
+    /// colour themselves from Theme.qml, but anything palette-driven — the Basic style's attached
+    /// ToolTip, the widget-based dialogs — reads qApp->palette(), so it has to follow too.
+    void applyThemePalette();
+
+    /// Mirrors the themed palette onto the QQuickWidget's internal quick window, whose attached
+    /// ToolTip popups read instead of qApp->palette(). QQuickPalette's roles are set through the
+    /// meta-object because its private headers are not installed.
+    void applyQuickPalette(const QPalette& palette);
+
     /// Switches to the new state and returns the prev (old) state back to caller
     TailState changeToState(TailState newState);
     void onTailStatusChanged(const TailStatus& pNewStatus);

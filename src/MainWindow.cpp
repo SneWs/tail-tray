@@ -16,6 +16,7 @@
 #include <QSettings>
 #include <QShowEvent>
 #include <QClipboard>
+#include <QPalette>
 #include <memory>
 
 #include "AdvertiseRoutesDlg.h"
@@ -26,6 +27,10 @@
 
 #include <QQmlContext>
 #include <QQuickWidget>
+
+#include <QQuickWindow>
+#include <QMetaObject>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -106,6 +111,11 @@ MainWindow::MainWindow(QWidget *parent)
     pTrayManager = std::make_unique<TrayMenuManager>(settings, pCurrentExecution.get(), themeManager, pScriptManager.get(), this);
     pNotificationsManager = std::make_unique<NotificationsManager>(pTrayManager.get(), this);
 
+    // Set the application palette before the QQuickWidget is built, so its quick window (and any
+    // popup/tooltip windows it creates later) start life with the themed palette rather than the
+    // stock-light one. applyThemePalette() also runs again on every theme change.
+    applyThemePalette();
+
     setupQuickWidget();
 
 #if defined(DAVFS_ENABLED)
@@ -181,6 +191,7 @@ MainWindow::MainWindow(QWidget *parent)
         themeManager.setOverride(theme);
         changeToState(eCurrentState);
         syncSettingsToUi();
+        applyThemePalette();
     });
 
     const auto preferedTheme = settings.preferedTheme();
@@ -188,6 +199,9 @@ MainWindow::MainWindow(QWidget *parent)
         // We have a override
         themeManager.setOverride(preferedTheme);
     }
+
+    // Match the application palette (tooltips, dialogs) to the resolved theme from the start.
+    applyThemePalette();
 
     pScriptManager->tryInstallWatcher();
 }
@@ -232,6 +246,20 @@ void MainWindow::setupQuickWidget() {
     resize(780, 640);
 
     quickWidget->setSource(QUrl("qrc:/qml/MainWindow.qml"));
+
+    // QQuickWidget creates its internal quick window lazily (on first polish/show), so the palette
+    // push in applyThemePalette() is a no-op at this point. Re-apply once the window exists —
+    // statusChanged(Ready) fires after that, and a single-shot timer covers the case where it has
+    // already fired during setSource().
+    connect(quickWidget, &QQuickWidget::statusChanged, this, [this](QQuickWidget::Status status) {
+        if (status == QQuickWidget::Ready) {
+            applyThemePalette();
+        }
+    });
+
+    QTimer::singleShot(0, this, [this]() {
+        applyThemePalette();
+    });
 }
 
 void MainWindow::shutdown() const {
@@ -731,7 +759,100 @@ void MainWindow::refreshThemebasedItems() {
     // "Follow System" is active). Invalidate the cached detection and let the adapters emit.
     themeManager.refreshPlatformTheme();
 
+    applyThemePalette();
+
     themeAdapter->refresh();
+}
+
+void MainWindow::applyThemePalette() {
+    // The QML scene colours itself from Theme.qml, but the Basic style's attached ToolTip and
+    // the widget-based dialogs read qApp->palette(). Mirror the Theme.qml palette into the app
+    // palette so those follow the theme instead of staying stock-light in dark mode. The values
+    // match Theme.qml so a tooltip and the card behind it agree on every colour.
+    const bool dark = themeManager.isDarkMode();
+
+    // Start from the current palette so platform-specific roles we do not override (Mid, Dark,
+    // Light, ...) keep whatever the platform style set, then re-colour the roles that matter.
+    // Tooltips are rendered from the palette's INACTIVE colour group (tooltips are not active
+    // windows), so every role has to be set on all three groups — Active, Inactive and
+    // Disabled — or the tooltip keeps showing the stock colour.
+    QPalette palette = qApp->palette();
+
+    const QColor windowBackground(dark ? QStringLiteral("#1b1e24") : QStringLiteral("#eff0f1"));
+    const QColor cardBackground(dark ? QStringLiteral("#23262e") : QStringLiteral("#fcfcfc"));
+    const QColor textPrimary(dark ? QStringLiteral("#eff0f1") : QStringLiteral("#232629"));
+    const QColor accent(dark ? QStringLiteral("#50a1ff") : QStringLiteral("#0e6ad6"));
+    const QColor highlightedText(dark ? windowBackground : QStringLiteral("#ffffff"));
+
+    for (QPalette::ColorGroup group : { QPalette::Active, QPalette::Inactive, QPalette::Disabled }) {
+        palette.setColor(group, QPalette::Window, windowBackground);
+        palette.setColor(group, QPalette::Base, cardBackground);
+        palette.setColor(group, QPalette::AlternateBase, windowBackground);
+        palette.setColor(group, QPalette::ToolTipBase, cardBackground);
+        palette.setColor(group, QPalette::ToolTipText, textPrimary);
+        palette.setColor(group, QPalette::WindowText, textPrimary);
+        palette.setColor(group, QPalette::Text, textPrimary);
+        palette.setColor(group, QPalette::Button, cardBackground);
+        palette.setColor(group, QPalette::ButtonText, textPrimary);
+        palette.setColor(group, QPalette::BrightText, textPrimary);
+        palette.setColor(group, QPalette::Highlight, accent);
+        palette.setColor(group, QPalette::HighlightedText, highlightedText);
+    }
+
+    qApp->setPalette(palette);
+
+    // QQuickWidget renders through its own internal QQuickWindow, which never inherits the
+    // qApp palette — attached ToolTip popups read that window's palette and stayed stock-light.
+    // QQuickWindow::palette() is a QML-registered property (a lazily-created QQuickPalette), so
+    // its colour roles can be set through the meta-object; no private headers are needed. The
+    // window is created lazily by QQuickWidget, so this runs once here and again after the
+    // quick widget has been set up. Same for the popup windows: they inherit from their parent
+    // quick window, which QQuickWindowPrivate re-syncs on every ApplicationPaletteChange.
+    applyQuickPalette(palette);
+
+    if (quickWidget != nullptr) {
+        quickWidget->setPalette(palette);
+    }
+
+    // Push the palette onto any live popup windows (menus, tooltips) so a theme switch recolours
+    // them immediately instead of waiting for the next open.
+    for (QWidget* popup : QApplication::topLevelWidgets()) {
+        if (popup != this && popup->isWindow()) {
+            popup->setPalette(palette);
+        }
+    }
+}
+
+void MainWindow::applyQuickPalette(const QPalette& palette) {
+    if (quickWidget == nullptr || quickWidget->quickWindow() == nullptr) {
+        return;
+    }
+
+    // QQuickWindow::palette() is a private property typed as the opaque QQuickPalette* (a QObject
+    // subclass, but only forward-declared here — no private headers installed). Fetch it through
+    // the property system and write its colour roles with setProperty — QQuickPalette's setters
+    // are not invokable methods, but its properties are writable. In Qt 6.4 the roles live flat
+    // on QQuickPalette itself (no colour-group split).
+    const QVariant paletteVariant = quickWidget->quickWindow()->property("palette");
+    QObject* quickPalette = paletteVariant.value<QObject*>();
+    if (quickPalette == nullptr) {
+        return;
+    }
+
+    const QColor cardBackground(palette.color(QPalette::Base));
+    const QColor textPrimary(palette.color(QPalette::Text));
+
+    auto setColor = [&](const char* role, const QColor& color) {
+        quickPalette->setProperty(role, QVariant::fromValue(color));
+    };
+
+    setColor("toolTipBase", cardBackground);
+    setColor("toolTipText", textPrimary);
+    setColor("windowText", textPrimary);
+    setColor("text", textPrimary);
+    setColor("buttonText", textPrimary);
+    setColor("base", cardBackground);
+    setColor("button", cardBackground);
 }
 
 bool MainWindow::event(QEvent* event) {

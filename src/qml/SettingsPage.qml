@@ -390,6 +390,10 @@ ScrollView {
         Button {
             Layout.maximumWidth: 42
 
+            // See TailDrivePage's mount-path button: the default horizontal padding
+            // squeezes "..." out of a small square picker.
+            horizontalPadding: 0
+
             text: qsTr("...")
 
             onClicked: {

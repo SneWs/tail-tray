@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Templates as T
 import "qrc:/qml"
+import "qrc:/qml/controls" // resolves the unqualified delegate: Button below to our themed compact button
 
 /// A compact dialog button box: the OK/Cancel buttons of the custom URL dialog
 /// use the themed Button, so this only sets the layout metrics.

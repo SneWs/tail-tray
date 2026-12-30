@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Templates as T
 import "qrc:/qml"
+import "qrc:/qml/controls" // resolves the unqualified delegate: Button below to our themed compact button
 
 /// A compact dialog: themed, 12px padding instead of the Basic style's larger
 /// chrome. Used by the custom control server URL dialog.

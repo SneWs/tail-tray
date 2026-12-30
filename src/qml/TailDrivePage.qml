@@ -230,6 +230,10 @@ ScrollView {
                     Button {
                         Layout.maximumWidth: 42
 
+                        // The picker is a small square; the default horizontal padding would
+                        // squeeze "..." out of it. Same treatment as the device row buttons.
+                        horizontalPadding: 0
+
                         text: qsTr("...")
 
                         onClicked: {

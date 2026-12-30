@@ -30,6 +30,7 @@ jobs:
         uses: jtdor/build-deb-action@v1
         env:
           DEB_BUILD_OPTIONS: noautodbgsym
+          QT_QPA_PLATFORM: offscreen
         with:
           artifacts-dir: build
           docker-image: debian:trixie

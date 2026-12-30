@@ -18,6 +18,7 @@ class QNetworkReply;
 QT_END_NAMESPACE
 
 class TailRunner;
+class TailSettings;
 
 /// Role model over the configured accounts. Kept next to its only consumer so the roles and the
 /// display rules stay in one place.
@@ -129,8 +130,12 @@ class QmlAccountAdapter final : public QObject {
     /// cached, scaled bitmap.
     Q_PROPERTY(QString profilePicUrl READ profilePicUrl NOTIFY statusChanged)
 
+    /// The tailnet admin console URL saved with the custom control server, empty when never set.
+    /// The Add account dialog pre-fills its Admin Console URL field from this.
+    Q_PROPERTY(QString adminConsoleUrl READ adminConsoleUrl NOTIFY statusChanged)
+
 public:
-    explicit QmlAccountAdapter(TailRunner* runner, QObject* parent = nullptr);
+    explicit QmlAccountAdapter(TailRunner* runner, TailSettings& settings, QObject* parent = nullptr);
 
     [[nodiscard]] QAbstractItemModel* accountsModel() const { return const_cast<QmlAccountsModel*>(&accountsListModel); }
 
@@ -152,6 +157,8 @@ public:
 
     [[nodiscard]] QString profilePicUrl() const { return m_profilePicUrl; }
 
+    [[nodiscard]] QString adminConsoleUrl() const;
+
     /// Called by MainWindow when the daemon reports its account list.
     void onAccountsListed(const QList<TailAccountInfo>& foundAccounts);
 
@@ -161,8 +168,9 @@ public:
     /// Account actions, invoked from the QML buttons.
     Q_INVOKABLE void addAccount();
 
-    /// Like addAccount() but pointed at a custom control server.
-    Q_INVOKABLE void loginWithCustomUrl(const QString& url);
+    /// Like addAccount() but pointed at a custom control server. An empty `adminUrl` derives the
+    /// admin console from the control server, as the widget dialog did.
+    Q_INVOKABLE void loginWithCustomUrl(const QString& url, const QString& adminUrl);
 
     /// Logs out and switches to the next non-active account, as the widget UI did.
     Q_INVOKABLE void logout();
@@ -204,6 +212,8 @@ private:
 
     QPixmap m_profilePic{};
     QString m_profilePicUrl{};
+
+    TailSettings& pSettings;
     std::unique_ptr<QNetworkAccessManager> pNetworkManager;
 
     /// Keyed on the profile picture URL so re-selecting an account does not fetch again. An empty

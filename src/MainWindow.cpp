@@ -209,7 +209,7 @@ MainWindow::MainWindow(QWidget *parent)
 void MainWindow::setupQuickWidget() {
     appAdapter = std::make_unique<QmlAppAdapter>(this);
     settingsAdapter = std::make_unique<QmlSettingsAdapter>(settings, this);
-    accountAdapter = std::make_unique<QmlAccountAdapter>(pCurrentExecution.get(), this);
+    accountAdapter = std::make_unique<QmlAccountAdapter>(pCurrentExecution.get(), settings, this);
     deviceAdapter = std::make_unique<QmlDeviceAdapter>(pCurrentExecution.get(), this);
     networkStatusAdapter = std::make_unique<QmlNetworkStatusAdapter>(this);
     themeAdapter = std::make_unique<QmlThemeAdapter>(themeManager, this);

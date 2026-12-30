@@ -2,6 +2,7 @@
 
 #include "../MainWindow.h"
 #include "../TailRunner.h"
+#include "../TailSettings.h"
 
 #include <QDateTime>
 #include <QDesktopServices>
@@ -14,10 +15,15 @@ namespace {
     constexpr int kProfilePicSize = 92;
 }
 
-QmlAccountAdapter::QmlAccountAdapter(TailRunner* runner, QObject* parent)
+QmlAccountAdapter::QmlAccountAdapter(TailRunner* runner, TailSettings& settings, QObject* parent)
     : QObject(parent)
     , pTailRunner(runner)
-    , pNetworkManager(std::make_unique<QNetworkAccessManager>(this)) { }
+    , pNetworkManager(std::make_unique<QNetworkAccessManager>(this))
+    , pSettings(settings) { }
+
+QString QmlAccountAdapter::adminConsoleUrl() const {
+    return pSettings.adminConsoleUrl();
+}
 
 bool QmlAccountAdapter::multipleAccounts() const {
     return accounts.count() > 1;
@@ -124,9 +130,18 @@ void QmlAccountAdapter::addAccount() {
     pTailRunner->login();
 }
 
-void QmlAccountAdapter::loginWithCustomUrl(const QString& url) {
+void QmlAccountAdapter::loginWithCustomUrl(const QString& url, const QString& adminUrl) {
     if (url.isEmpty())
         return;
+
+    // Save the admin console URL, deriving it from the control server when left empty — exactly
+    // what CustomControlServerDlg::adminConsoleUrl() did in the widget UI.
+    QString resolvedAdminUrl = adminUrl;
+    if (resolvedAdminUrl.isEmpty())
+        resolvedAdminUrl = url + QStringLiteral("/admin");
+
+    pSettings.adminConsoleUrl(resolvedAdminUrl);
+    emit statusChanged();
 
     pTailRunner->login(url);
 }
@@ -176,7 +191,12 @@ void QmlAccountAdapter::switchToAccount(const QString& accountId) {
 }
 
 void QmlAccountAdapter::openAdminConsole() {
-    QDesktopServices::openUrl(QUrl("https://login.tailscale.com/admin"));
+    // Fall back to the stock console when no custom one was saved, as the widget UI did.
+    QString url = pSettings.adminConsoleUrl();
+    if (url.isEmpty())
+        url = QStringLiteral("https://login.tailscale.com/admin");
+
+    QDesktopServices::openUrl(QUrl(url));
 }
 
 void QmlAccountAdapter::showAccountDetails(bool show) {

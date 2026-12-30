@@ -189,7 +189,8 @@ Item {
                 }
 
                 // The dialog is anchored to the window overlay so it centres on the whole page,
-                // not on the little button column.
+                // not on the little button column. It mirrors the widget-era
+                // CustomControlServerDlg: a control server URL plus an optional admin console URL.
                 Dialog {
                     id: customUrlDialog
 
@@ -198,26 +199,61 @@ Item {
 
                     anchors.centerIn: parent
 
-                    title: qsTr("Custom Control Server URL")
+                    title: qsTr("Custom Control Server")
 
                     standardButtons: Dialog.Ok | Dialog.Cancel
+
+                    // Pre-fill from the saved values whenever the dialog opens, so re-opening it
+                    // shows what is currently configured. The control server itself is not
+                    // persisted, so it always starts fresh like the widget dialog did.
+                    onAboutToShow: {
+                        controlServerField.text = "https://";
+                        adminConsoleField.text = accountAdapter.adminConsoleUrl;
+
+                        controlServerField.forceActiveFocus();
+                    }
 
                     ColumnLayout {
                         anchors.fill: parent
                         spacing: Theme.spacingUnit
 
+                        Label {
+                            text: qsTr("Control Server URL:")
+                            color: Theme.controlText
+
+                            font.bold: true
+                        }
+
                         TextField {
-                            id: customUrlField
+                            id: controlServerField
                             Layout.fillWidth: true
-                            text: "https://"
-                            placeholderText: qsTr("URL:")
+                            placeholderText: qsTr("https://headscale.example.com")
 
                             onActiveFocusChanged: if (activeFocus)
                                 selectAll()
                         }
+
+                        Item { Layout.minimumHeight: Theme.spacingUnit }
+
+                        Label {
+                            text: qsTr("Admin Console URL:")
+                            color: Theme.controlText
+
+                            font.bold: true
+                        }
+
+                        TextField {
+                            id: adminConsoleField
+                            Layout.fillWidth: true
+                            placeholderText: qsTr("https://headscale.example.com/admin")
+
+                            ToolTip.text: qsTr("Leave empty to automatically use {control server URL}/admin")
+                            ToolTip.visible: hovered
+                        }
                     }
 
-                    onAccepted: accountAdapter.loginWithCustomUrl(customUrlField.text.trim())
+                    onAccepted: accountAdapter.loginWithCustomUrl(controlServerField.text.trim(),
+                                                                 adminConsoleField.text.trim())
                 }
             }
         }

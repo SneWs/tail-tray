@@ -47,6 +47,11 @@ public:
     [[nodiscard]] QString preferedTheme() const;
     void preferedTheme(const QString& theme);
 
+    /// The tailnet admin console URL opened by the Admin console button. Empty means "derive it
+    /// from the control server, or fall back to login.tailscale.com".
+    [[nodiscard]] QString adminConsoleUrl() const;
+    void adminConsoleUrl(const QString& url);
+
 private:
     QSettings settings;
 };

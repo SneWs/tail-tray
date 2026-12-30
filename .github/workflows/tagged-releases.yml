@@ -83,7 +83,7 @@ jobs:
       with:
         artifacts-dir: build
         docker-image: ubuntu:26.04
-        extra-build-deps: devscripts git libkf6notifications-dev extra-cmake-modules qt6-tools-dev qt6-tools-dev-tools davfs2
+        extra-build-deps: devscripts git libkf6notifications-dev extra-cmake-modules qt6-tools-dev qt6-tools-dev-tools qt6-declarative-dev davfs2
         buildpackage-opts: --build=binary --no-sign
         before-build-hook: |
           git checkout debian/changelog
@@ -134,6 +134,7 @@ jobs:
               ninja-build \
               qt6-qtbase-devel \
               qt6-qtbase-private-devel \
+              qt6-qtdeclarative-devel \
               qt6-qttools-devel \
               rpm-build \
               rpmdevtools \

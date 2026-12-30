@@ -24,6 +24,7 @@
         <file alias="controls/ScrollBar.qml">controls/ScrollBar.qml</file>
         <file alias="controls/ScrollView.qml">controls/ScrollView.qml</file>
         <file alias="controls/ToolTip.qml">controls/ToolTip.qml</file>
+        <file alias="controls/HoverTip.qml">controls/HoverTip.qml</file>
         <file alias="controls/Label.qml">controls/Label.qml</file>
     </qresource>
 </RCC>

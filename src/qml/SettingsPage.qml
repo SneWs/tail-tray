@@ -29,29 +29,37 @@ ScrollView {
 
             titleText: qsTr("General")
 
-            CheckBoxRow {
-                text: qsTr("Allow incoming connections")
-                checked: settingsAdapter.allowIncomingConnections
+            HoverTip {
+                text: qsTr("Lets other devices on your tailnet reach this machine directly.")
 
-                onCheckedChanged:
+                CheckBoxRow {
+                    text: qsTr("Allow incoming connections")
+                    checked: settingsAdapter.allowIncomingConnections
 
-                    if (settingsAdapter.allowIncomingConnections !== checked)
+                    onCheckedChanged:
 
-                        settingsAdapter.allowIncomingConnections = checked
+                        if (settingsAdapter.allowIncomingConnections !== checked)
+
+                            settingsAdapter.allowIncomingConnections = checked
+                }
             }
 
             RowLayout {
                 spacing: Theme.spacingUnit
 
-                CheckBoxRow {
-                    text: qsTr("Use Tailscale DNS settings")
-                    checked: settingsAdapter.useTailscaleDns
+                HoverTip {
+                    text: qsTr("Uses the DNS servers and search domains configured in your Tailscale admin console instead of the system's.")
 
-                    onCheckedChanged:
+                    CheckBoxRow {
+                        text: qsTr("Use Tailscale DNS settings")
+                        checked: settingsAdapter.useTailscaleDns
 
-                        if (settingsAdapter.useTailscaleDns !== checked)
+                        onCheckedChanged:
 
-                            settingsAdapter.useTailscaleDns = checked
+                            if (settingsAdapter.useTailscaleDns !== checked)
+
+                                settingsAdapter.useTailscaleDns = checked
+                    }
                 }
 
                 Item {
@@ -65,31 +73,36 @@ ScrollView {
                 }
             }
 
-            CheckBoxRow {
-                text: qsTr("Accept routes advertised by other Tailscale nodes")
-
+            HoverTip {
                 // The tooltip explained what the option is for, as chkAcceptRoutes did.
-                ToolTip.text: qsTr("Route traffic according to your network's rules. Some networks requires this to access IP addresses that don't start with 100.x.y.z.")
-                ToolTip.visible: hovered
+                text: qsTr("Route traffic according to your network's rules. Some networks requires this to access IP addresses that don't start with 100.x.y.z.")
 
-                checked: settingsAdapter.acceptRoutes
+                CheckBoxRow {
+                    text: qsTr("Accept routes advertised by other Tailscale nodes")
 
-                onCheckedChanged:
+                    checked: settingsAdapter.acceptRoutes
 
-                    if (settingsAdapter.acceptRoutes !== checked)
+                    onCheckedChanged:
 
-                        settingsAdapter.acceptRoutes = checked
+                        if (settingsAdapter.acceptRoutes !== checked)
+
+                            settingsAdapter.acceptRoutes = checked
+                }
             }
 
-            CheckBoxRow {
-                text: qsTr("Start on Login")
-                checked: settingsAdapter.startOnLogin
+            HoverTip {
+                text: qsTr("Starts Tailscale automatically when you log in.")
 
-                onCheckedChanged:
+                CheckBoxRow {
+                    text: qsTr("Start on Login")
+                    checked: settingsAdapter.startOnLogin
 
-                    if (settingsAdapter.startOnLogin !== checked)
+                    onCheckedChanged:
 
-                        settingsAdapter.startOnLogin = checked
+                        if (settingsAdapter.startOnLogin !== checked)
+
+                            settingsAdapter.startOnLogin = checked
+                }
             }
         }
 
@@ -128,15 +141,19 @@ ScrollView {
 
             visible: settingsAdapter.windowsBuild
 
-            CheckBoxRow {
-                text: qsTr("Auto Update Tailscale")
-                checked: settingsAdapter.autoUpdateTailscale
+            HoverTip {
+                text: qsTr("Keeps Tailscale up to date automatically in the background.")
 
-                onCheckedChanged:
+                CheckBoxRow {
+                    text: qsTr("Auto Update Tailscale")
+                    checked: settingsAdapter.autoUpdateTailscale
 
-                    if (settingsAdapter.autoUpdateTailscale !== checked)
+                    onCheckedChanged:
 
-                        settingsAdapter.autoUpdateTailscale = checked
+                        if (settingsAdapter.autoUpdateTailscale !== checked)
+
+                            settingsAdapter.autoUpdateTailscale = checked
+                }
             }
         }
 
@@ -146,34 +163,36 @@ ScrollView {
 
             titleText: qsTr("Exit node")
 
-            CheckBoxRow {
-                text: qsTr("Run as exit node")
+            HoverTip {
+                text: qsTr("Allows this machine to act as a gateway for your network. Other devices can then opt-in to routing all their traffic through it. Exit nodes must be approved in the admin console.")
 
-                ToolTip.text: qsTr("Allows this machine to act as a gateway for your network. Other devices can then opt-in to routing all their traffic through it. Exit nodes must be approved in the admin console.")
-                ToolTip.visible: hovered
+                CheckBoxRow {
+                    text: qsTr("Run as exit node")
 
-                checked: settingsAdapter.advertiseAsExitNode
+                    checked: settingsAdapter.advertiseAsExitNode
 
-                onCheckedChanged:
+                    onCheckedChanged:
 
-                    if (settingsAdapter.advertiseAsExitNode !== checked)
+                        if (settingsAdapter.advertiseAsExitNode !== checked)
 
-                        settingsAdapter.advertiseAsExitNode = checked
+                            settingsAdapter.advertiseAsExitNode = checked
+                }
             }
 
-            CheckBoxRow {
-                text: qsTr("Allow local network access")
+            HoverTip {
+                text: qsTr("Allows direct access to the local network when routing traffic via an exit node.")
 
-                ToolTip.text: qsTr("Allows direct access to the local network when routing traffic via an exit node.")
-                ToolTip.visible: hovered
+                CheckBoxRow {
+                    text: qsTr("Allow local network access")
 
-                checked: settingsAdapter.exitNodeAllowLanAccess
+                    checked: settingsAdapter.exitNodeAllowLanAccess
 
-                onCheckedChanged:
+                    onCheckedChanged:
 
-                    if (settingsAdapter.exitNodeAllowLanAccess !== checked)
+                        if (settingsAdapter.exitNodeAllowLanAccess !== checked)
 
-                        settingsAdapter.exitNodeAllowLanAccess = checked
+                            settingsAdapter.exitNodeAllowLanAccess = checked
+                }
             }
         }
 
@@ -211,19 +230,20 @@ ScrollView {
 
             visible: appAdapter.tailDriveAvailable
 
-            CheckBoxRow {
-                text: qsTr("Use Tail drive from this machine")
+            HoverTip {
+                text: qsTr("Taildrive lets you persistently share folders with other users and devices on your Tailscale network.")
 
-                ToolTip.text: qsTr("Taildrive lets you persistently share folders with other users and devices on your Tailscale network.")
-                ToolTip.visible: hovered
+                CheckBoxRow {
+                    text: qsTr("Use Tail drive from this machine")
 
-                checked: settingsAdapter.tailDriveEnabled
+                    checked: settingsAdapter.tailDriveEnabled
 
-                onCheckedChanged:
+                    onCheckedChanged:
 
-                    if (settingsAdapter.tailDriveEnabled !== checked)
+                        if (settingsAdapter.tailDriveEnabled !== checked)
 
-                        settingsAdapter.tailDriveEnabled = checked
+                            settingsAdapter.tailDriveEnabled = checked
+                }
             }
         }
 

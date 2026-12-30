@@ -727,6 +727,10 @@ void MainWindow::refreshThemebasedItems() {
     changeToState(eCurrentState);
     syncSettingsToUi();
 
+    // A style change means the platform theme may have switched (desktop theme change while
+    // "Follow System" is active). Invalidate the cached detection and let the adapters emit.
+    themeManager.refreshPlatformTheme();
+
     themeAdapter->refresh();
 }
 

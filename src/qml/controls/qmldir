@@ -1,0 +1,7 @@
+module controls
+
+# The compact control set. Every page imports this directory AFTER
+# QtQuick.Controls.Basic so these definitions win over the Basic style's
+# oversized defaults (40px buttons, 28px checkboxes, 50px combos) and pick up
+# the Theme colours. The files shadow the same-named Basic controls; anything
+# not listed here (ItemDelegate, ScrollIndicator, ...) still comes from Basic.

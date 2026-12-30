@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import "qrc:/qml/controls"
 import QtQuick.Layouts
 
 /// The UI settings. Replaces tabUISettings: the theme override combo writes straight into
@@ -15,19 +16,32 @@ Item {
         spacing: Theme.spacingUnit
 
         Card {
+            id: themeCard
+
             Layout.fillWidth: true
 
-            RowLayout {
+            // The content layout is anchored with margins, and a layout's implicit size does
+            // not know about its own anchors.margins — without this the card comes out a
+            // margin pair too short and clips the description.
+            readonly property int cardMargin: Theme.spacingUnit + Theme.spacingHalf
+
+            implicitHeight: themeCardContent.implicitHeight + cardMargin * 2 + border.width * 2
+
+            ColumnLayout {
+                id: themeCardContent
+
                 anchors.fill: parent
                 anchors.margins: Theme.spacingUnit + Theme.spacingHalf
 
-                spacing: Theme.spacingDouble
+                spacing: Theme.spacingHalf
 
-                ColumnLayout {
-                    Layout.minimumWidth: 140
-                    Layout.maximumWidth: 140
+                // Title and the control on one line, description full-width below — the
+                // two-column variant sized the card from single-line implicit heights and
+                // clipped the wrapped description.
+                RowLayout {
+                    Layout.fillWidth: true
 
-                    spacing: Theme.spacingHalf
+                    spacing: Theme.spacingDouble
 
                     Label {
                         text: qsTr("Theme Override")
@@ -36,23 +50,10 @@ Item {
                         color: Theme.textPrimary
                     }
 
-                    Label {
-                        text: qsTr("Icon theme override (force dark or light icon theme)")
-
-                        wrapMode: Text.WordWrap
-
-                        color: Theme.textSecondary
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Theme.spacingHalf
-
                     ComboBox {
                         id: themeCombo
 
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: 200
 
                         // Follow System = "", Dark = "dark", Light = "light", as the widget had it.
                         model: ListModel {
@@ -84,6 +85,20 @@ Item {
 
                         onActivated: settingsAdapter.preferedTheme = model.get(index).value
                     }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                }
+
+                Label {
+                    Layout.fillWidth: true
+
+                    text: qsTr("Icon theme override (force dark or light icon theme)")
+
+                    wrapMode: Text.WordWrap
+
+                    color: Theme.textSecondary
                 }
             }
         }

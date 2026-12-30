@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import "qrc:/qml/controls"
 import QtQuick.Layouts
 
 /// The `tailscale netcheck` report. Replaces tabNetworkStatus: a read-only two column table with
@@ -13,16 +14,21 @@ ScrollView {
     ScrollBar.vertical.policy: ScrollBar.AsNeeded
 
     ColumnLayout {
-        width: root.availableWidth
+        x: Theme.pagePadding
+        y: Theme.pagePadding
+
+        width: root.availableWidth - Theme.pagePadding * 2
+
+        // At least the viewport tall, so a card that fills it really does fill the page
+        // instead of collapsing to its (list-free) implicit height. The value settles once the
+        // StackLayout has sized the page; availableHeight notifies, so this re-evaluates.
+        height: Math.max(implicitHeight, root.availableHeight - Theme.pagePadding * 2)
 
         spacing: 0
 
         Card {
             Layout.fillWidth: true
-
-            // The report list fills the remaining height, which contributes nothing to the layout's
-            // implicit size; without a floor the card would collapse to just its header row.
-            Layout.minimumHeight: Theme.spacingUnit * 30
+            Layout.fillHeight: true
 
             ColumnLayout {
                 anchors.fill: parent
@@ -131,11 +137,6 @@ ScrollView {
                     }
                 }
             }
-        }
-
-        Item {
-            Layout.fillHeight: true
-            Layout.minimumHeight: Theme.spacingUnit
         }
     }
 }

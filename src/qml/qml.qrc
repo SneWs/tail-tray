@@ -11,5 +11,19 @@
         <file alias="NetworkStatusPage.qml">NetworkStatusPage.qml</file>
         <file alias="UiSettingsPage.qml">UiSettingsPage.qml</file>
         <file alias="AboutPage.qml">AboutPage.qml</file>
+        <file alias="controls/qmldir">controls/qmldir</file>
+        <file alias="controls/Button.qml">controls/Button.qml</file>
+        <file alias="controls/CheckBox.qml">controls/CheckBox.qml</file>
+        <file alias="controls/ComboBox.qml">controls/ComboBox.qml</file>
+        <file alias="controls/TextField.qml">controls/TextField.qml</file>
+        <file alias="controls/MenuItem.qml">controls/MenuItem.qml</file>
+        <file alias="controls/MenuSeparator.qml">controls/MenuSeparator.qml</file>
+        <file alias="controls/Menu.qml">controls/Menu.qml</file>
+        <file alias="controls/Dialog.qml">controls/Dialog.qml</file>
+        <file alias="controls/DialogButtonBox.qml">controls/DialogButtonBox.qml</file>
+        <file alias="controls/ScrollBar.qml">controls/ScrollBar.qml</file>
+        <file alias="controls/ScrollView.qml">controls/ScrollView.qml</file>
+        <file alias="controls/ToolTip.qml">controls/ToolTip.qml</file>
+        <file alias="controls/Label.qml">controls/Label.qml</file>
     </qresource>
 </RCC>

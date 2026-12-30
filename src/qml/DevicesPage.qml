@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import "qrc:/qml/controls"
 import QtQuick.Layouts
 
 /// The tailnet's peers, grouped into Online and Offline cards. Replaces tabDevices +
@@ -11,6 +12,8 @@ Item {
 
     RowLayout {
         anchors.fill: parent
+        anchors.margins: Theme.pagePadding
+
         spacing: Theme.spacingDouble
 
         // ------------------------------------------------------------------ Online card
@@ -144,7 +147,7 @@ Item {
         id: delegateRoot
 
         width: parent ? parent.width : 0
-        height: Math.max(implicitHeight, Theme.spacingUnit * 5)
+        height: Math.max(implicitHeight, Theme.listRowHeight)
 
         radius: Theme.controlRadius
         color: mouseArea.containsPressed ? Theme.rowPressed : (mouseArea.containsMouse ? Theme.rowHover : "transparent")

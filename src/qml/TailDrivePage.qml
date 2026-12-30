@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import "qrc:/qml/controls"
 import QtQuick.Layouts
 
 /// The tail drive shares and the davfs2 setup. Replaces tabTailDrive + TailDriveUiManager:
@@ -13,15 +14,14 @@ ScrollView {
     ScrollBar.vertical.policy: ScrollBar.AsNeeded
 
     ColumnLayout {
-        width: root.availableWidth
+        x: Theme.pagePadding
+        y: Theme.pagePadding
+
+        width: root.availableWidth - Theme.pagePadding * 2
 
         spacing: Theme.spacingUnit
 
         // ------------------------------------------------------------------ Active shares
-        SettingsSectionHeader {
-            text: qsTr("Active shares from this device")
-        }
-
         Card {
             Layout.fillWidth: true
 
@@ -33,6 +33,18 @@ ScrollView {
                 anchors.fill: parent
 
                 spacing: 0
+
+                // The section title, inside the card like every other page's headers.
+                Label {
+                    Layout.leftMargin: Theme.spacingUnit
+                    Layout.topMargin: Theme.spacingHalf
+                    Layout.bottomMargin: Theme.spacingHalf
+
+                    text: qsTr("Active shares from this device")
+                    font.bold: true
+
+                    color: Theme.textPrimary
+                }
 
                 // The table header, as twSharedDrives had.
                 Rectangle {
@@ -168,50 +180,63 @@ ScrollView {
         }
 
         // ------------------------------------------------------------------ Default mount path
-        SettingsSectionHeader {
-            Layout.topMargin: Theme.spacingUnit
-
-            text: qsTr("Default mount path")
-        }
-
         Card {
             Layout.fillWidth: true
 
-            RowLayout {
+            ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: Theme.spacingUnit
 
                 spacing: Theme.spacingHalf
 
-                TextField {
-                    id: mountPathField
+                // The section title, inside the card like every other page's headers.
+                Label {
+                    Layout.leftMargin: Theme.spacingUnit
+                    Layout.topMargin: Theme.spacingHalf
 
-                    Layout.fillWidth: true
+                    text: qsTr("Default mount path")
+                    font.bold: true
 
-                    text: settingsAdapter.tailDriveMountPath
-
-                    placeholderText: qsTr("Mount path")
-
-                    // Write through on every edit, but skip the write when trimming would not
-                    // change anything, so the adapter's NOTIFY cannot feed a different value back
-                    // into the binding and loop.
-                    onTextChanged: {
-                        const trimmed = text.trim();
-
-                        if (trimmed !== settingsAdapter.tailDriveMountPath)
-                            settingsAdapter.tailDriveMountPath = trimmed;
-                    }
+                    color: Theme.textPrimary
                 }
 
-                Button {
-                    Layout.maximumWidth: 42
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Theme.spacingUnit
+                    Layout.rightMargin: Theme.spacingUnit
+                    Layout.bottomMargin: Theme.spacingUnit
 
-                    text: qsTr("...")
+                    spacing: Theme.spacingHalf
 
-                    onClicked: {
-                        const picked = appAdapter.selectTailDriveMountPath(mountPathField.text);
-                        if (picked.length > 0)
-                            mountPathField.text = picked;
+                    TextField {
+                        id: mountPathField
+
+                        Layout.fillWidth: true
+
+                        text: settingsAdapter.tailDriveMountPath
+
+                        placeholderText: qsTr("Mount path")
+
+                        // Write through on every edit, but skip the write when trimming would not
+                        // change anything, so the adapter's NOTIFY cannot feed a different value back
+                        // into the binding and loop.
+                        onTextChanged: {
+                            const trimmed = text.trim();
+
+                            if (trimmed !== settingsAdapter.tailDriveMountPath)
+                                settingsAdapter.tailDriveMountPath = trimmed;
+                        }
+                    }
+
+                    Button {
+                        Layout.maximumWidth: 42
+
+                        text: qsTr("...")
+
+                        onClicked: {
+                            const picked = appAdapter.selectTailDriveMountPath(mountPathField.text);
+                            if (picked.length > 0)
+                                mountPathField.text = picked;
+                        }
                     }
                 }
             }
@@ -219,9 +244,20 @@ ScrollView {
 
         // ------------------------------------------------------------------ davfs2 info card
         Card {
+            id: infoCard
+
             Layout.fillWidth: true
 
+            // The content layout is anchored with margins, and a layout's implicit size does
+            // not know about its own anchors.margins — without this the card comes out a
+            // margin pair too short and the button row overflows its bottom edge.
+            readonly property int infoMargin: Theme.spacingDouble
+
+            implicitHeight: infoContent.implicitHeight + infoMargin * 2 + border.width * 2
+
             ColumnLayout {
+                id: infoContent
+
                 anchors.fill: parent
                 anchors.margins: Theme.spacingDouble
 
@@ -247,11 +283,10 @@ ScrollView {
                     color: Theme.textSecondary
                 }
 
-                Item {
-                    Layout.fillHeight: true
-                }
-
                 RowLayout {
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: Theme.spacingUnit
+
                     spacing: Theme.spacingUnit
 
                     Item {
@@ -273,12 +308,5 @@ ScrollView {
             Layout.fillHeight: true
             Layout.minimumHeight: Theme.spacingUnit
         }
-    }
-
-    /// A section title above a card, as the old page's bold labels were.
-    component SettingsSectionHeader: Label {
-        Layout.leftMargin: Theme.spacingHalf
-
-        color: Theme.textPrimary
     }
 }

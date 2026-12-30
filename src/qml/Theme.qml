@@ -19,9 +19,17 @@ QtObject {
     readonly property int cardRadius: 12
     readonly property int controlRadius: 6
 
+    // Compact control metrics. The Basic style defaults (40px buttons, 28px
+    // checkbox indicators, 50px combos) are sized for touch; this tray window is
+    // mouse-driven and dense, so every control shares these numbers instead.
+    readonly property int controlHeight: 28
+    readonly property int listRowHeight: 32
+    readonly property int menuRowHeight: 26
+
     // Window chrome
     readonly property int tabWidth: 108
-    readonly property int closeBarHeight: spacingUnit * 7
+    readonly property int tabBarHeight: spacingUnit * 5 + 4 // 44px
+    readonly property int closeBarHeight: spacingUnit * 5 + 4 // 44px
 
     // Palette. Every colour the pages use is resolved here so switching themes never leaves a
     // stale colour behind.
@@ -56,4 +64,9 @@ QtObject {
     // Hover / pressed feedback for clickable rows and tab buttons.
     readonly property color rowHover: isDarkMode ? Qt.lighter(cardBackground, 1.25) : Qt.lighter(cardBackground, 0.97)
     readonly property color rowPressed: isDarkMode ? Qt.lighter(cardBackground, 1.4) : Qt.lighter(cardBackground, 0.93)
+
+    // Check indicator (the compact CheckBox draws its own tick).
+    readonly property color checkIndicator: isDarkMode ? "#2b2f38" : "#ffffff"
+    readonly property color checkIndicatorBorder: isDarkMode ? "#4a4f5c" : "#9aa0a8"
+    readonly property color checkMark: isDarkMode ? "#eff0f1" : "#232629"
 }

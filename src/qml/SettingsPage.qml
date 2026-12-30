@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import "qrc:/qml/controls"
 import QtQuick.Layouts
 
 /// The settings rows. Replaces tabSettings: every control writes straight into QmlSettingsAdapter,
@@ -15,7 +16,10 @@ ScrollView {
     ScrollBar.vertical.policy: ScrollBar.AsNeeded
 
     ColumnLayout {
-        width: root.availableWidth
+        x: Theme.pagePadding
+        y: Theme.pagePadding
+
+        width: root.availableWidth - Theme.pagePadding * 2
 
         spacing: Theme.spacingUnit
 
@@ -296,7 +300,16 @@ ScrollView {
 
         default property alias content: contentColumn.data
 
+        // The content layout is anchored with margins, and a layout's implicit size does not
+        // know about its own anchors.margins — without this the card comes out one margin
+        // pair too short and clips its last row.
+        readonly property int sectionMargin: Theme.spacingUnit + Theme.spacingHalf
+
+        implicitHeight: sectionContent.implicitHeight + sectionMargin * 2 + border.width * 2
+
         ColumnLayout {
+            id: sectionContent
+
             anchors.fill: parent
             anchors.margins: Theme.spacingUnit + Theme.spacingHalf
 

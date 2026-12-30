@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import "qrc:/qml/controls"
 import QtQuick.Layouts
 
 /// The about tab. Replaces tabAbout: the app icon, version strings and links come from
@@ -13,7 +14,10 @@ ScrollView {
     ScrollBar.vertical.policy: ScrollBar.AsNeeded
 
     ColumnLayout {
-        width: root.availableWidth
+        x: Theme.pagePadding
+        y: Theme.pagePadding
+
+        width: root.availableWidth - Theme.pagePadding * 2
 
         spacing: Theme.spacingUnit
 
@@ -81,9 +85,20 @@ ScrollView {
 
         // ------------------------------------------------------------------ Trademark + copyright
         Card {
+            id: trademarkCard
+
             Layout.fillWidth: true
 
+            // The content layout is anchored with margins, and a layout's implicit size does
+            // not know about its own anchors.margins — without this the card comes out a
+            // margin pair too short and clips its last line.
+            readonly property int cardMargin: Theme.spacingDouble
+
+            implicitHeight: trademarkCardContent.implicitHeight + cardMargin * 2 + border.width * 2
+
             ColumnLayout {
+                id: trademarkCardContent
+
                 anchors.fill: parent
                 anchors.margins: Theme.spacingDouble
 
@@ -113,9 +128,18 @@ ScrollView {
 
         // ------------------------------------------------------------------ Not affiliated notice
         Card {
+            id: affiliationCard
+
             Layout.fillWidth: true
 
+            // See trademarkCard above for why the implicit height is compensated.
+            readonly property int cardMargin: Theme.spacingDouble
+
+            implicitHeight: affiliationCardContent.implicitHeight + cardMargin * 2 + border.width * 2
+
             ColumnLayout {
+                id: affiliationCardContent
+
                 anchors.fill: parent
                 anchors.margins: Theme.spacingDouble
 

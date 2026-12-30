@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
+import "qrc:/qml/controls"
 import QtQuick.Layouts
 
 /// The account list plus the active account's details. Replaces tabAccount + AccountsTabUiManager:
@@ -51,6 +52,8 @@ Item {
         id: row
 
         anchors.fill: parent
+        anchors.margins: Theme.pagePadding
+
         spacing: Theme.spacingDouble
 
         // ------------------------------------------------------------------ Account list + Add button

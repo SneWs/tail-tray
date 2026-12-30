@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import "qrc:/qml/controls"
 import QtQuick.Layouts
 
 /// The window content. Replaces the QTabWidget: a segmented tab bar on top, one page per tab in
@@ -12,7 +13,7 @@ Rectangle {
 
     color: Theme.windowBackground
 
-    readonly property int tabBarHeight: 56
+    readonly property int tabBarHeight: Theme.tabBarHeight
     readonly property int closeButtonWidth: 100
 
     // The pages, in tab order. Account is always available; the rest follow the connection state

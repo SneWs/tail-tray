@@ -109,18 +109,26 @@ void QmlAccountAdapter::onTailStatusChanged(const TailStatus& status) {
     m_email = pTailStatus.user.loginName;
     m_backendState = pTailStatus.backendState;
 
-    // Show the key expiry date in a more human-readable format.
-    const auto now = QDateTime::currentDateTime();
-    const auto daysToExpiry = now.daysTo(pTailStatus.self.keyExpiry);
-    const auto monthsToExpiry = daysToExpiry / 30;
-    if (monthsToExpiry > 0) {
-        m_keyExpiry = tr("in %1 months").arg(monthsToExpiry);
-    }
-    else if (daysToExpiry < 1) {
-        m_keyExpiry = tr("in less then 1 day");
+    // Show the key expiry date in a more human-readable format. A null KeyExpiry from the daemon
+    // means the key never expires, so say that instead of computing a bogus relative time from an
+    // invalid date.
+    if (!pTailStatus.self.keyExpiry.isValid()) {
+        m_keyExpiry = tr("Never");
     }
     else {
-        m_keyExpiry = tr("in %1 days").arg(daysToExpiry);
+        const auto now = QDateTime::currentDateTime();
+        const auto daysToExpiry = now.daysTo(pTailStatus.self.keyExpiry);
+
+        const auto monthsToExpiry = daysToExpiry / 30;
+        if (monthsToExpiry > 0) {
+            m_keyExpiry = tr("in %1 months").arg(monthsToExpiry);
+        }
+        else if (daysToExpiry < 1) {
+            m_keyExpiry = tr("in less then 1 day");
+        }
+        else {
+            m_keyExpiry = tr("in %1 days").arg(daysToExpiry);
+        }
     }
 
     showAccountDetails(true);

@@ -53,7 +53,7 @@ public:
 
     /// Pushes the current settings and tailnet state into the adapters, so the QML bindings pick
     /// up whatever changed while the window was hidden.
-    void syncSettingsToUi() const;
+    void syncSettingsToUi();
 
     /// Reads the adapters back into TailSettings and applies them, as syncSettingsFromUi() did for
     /// the widget UI. Called when the window is closed.
@@ -64,10 +64,10 @@ public:
     void startListeningForIncomingFiles();
 
     /// Asks MainWindow to open the advertise routes dialog.
-    void showAdvertiseRoutesDialog() const;
+    void showAdvertiseRoutesDialog();
 
     /// Asks MainWindow to open the DNS settings dialog.
-    void showDnsSettingsDialog() const;
+    void showDnsSettingsDialog();
 
     void userLoggedOut() { changeToState(TailState::NotLoggedIn); }
 

@@ -669,7 +669,7 @@ void MainWindow::netCheckCompleted(
     networkStatusAdapter->netCheckCompleted(results, latencies);
 }
 
-void MainWindow::showAdvertiseRoutesDialog() const {
+void MainWindow::showAdvertiseRoutesDialog() {
     const auto knownRoutes =
         pCurrentExecution->currentSettings().getFilteredAdvertiseRoutes();
 
@@ -685,12 +685,12 @@ void MainWindow::showAdvertiseRoutesDialog() const {
     syncSettingsToUi();
 }
 
-void MainWindow::showDnsSettingsDialog() const {
+void MainWindow::showDnsSettingsDialog() {
     DnsSettingsDlg dlg(pDnsStatus, settings.useTailscaleDns());
     dlg.setWindowIcon(windowIcon());
     dlg.exec();
 
-    const_cast<TailSettings*>(&settings)->useTailscaleDns(dlg.isTailscaleDnsEnabled());
+    settings.useTailscaleDns(dlg.isTailscaleDnsEnabled());
     syncSettingsToUi();
 }
 
@@ -966,7 +966,7 @@ bool MainWindow::shallowCheckForNetworkAvailable() {
     return false;
 }
 
-void MainWindow::syncSettingsToUi() const {
+void MainWindow::syncSettingsToUi() {
     // The adapters read straight from TailSettings, so emitting changed() is what makes the QML
     // bindings re-read. Everything else here used to push widget state by hand.
 
@@ -985,7 +985,7 @@ void MainWindow::syncSettingsToUi() const {
     }
 
     configDir.cd("autostart");
-    const_cast<TailSettings*>(&settings)->startOnLogin(
+    settings.startOnLogin(
         QFile::exists(configDir.absolutePath() + "/tail-tray.desktop"));
 #endif
 

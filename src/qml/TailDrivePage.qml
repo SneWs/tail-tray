@@ -109,6 +109,16 @@ ScrollView {
                         radius: Theme.controlRadius
                         color: mouseArea.containsMouse ? Theme.rowHover : "transparent"
 
+                        // The row hover highlight. Declared before the RowLayout so the button
+                        // sits above it in Z-order and receives clicks; otherwise this MouseArea
+                        // would swallow every press before the button sees it.
+                        MouseArea {
+                            id: mouseArea
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                        }
+
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: Theme.spacingUnit
@@ -148,14 +158,24 @@ ScrollView {
 
                                 onClicked: tailDriveAdapter.removeDrive(index)
 
-                                contentItem: Image {
-                                    sourceSize.width: 14
-                                    sourceSize.height: 14
+                                contentItem: Item {
+                                    Image {
+                                        anchors.centerIn: parent
 
-                                    fillMode: Image.PreserveAspectFit
-                                    smooth: true
+                                        // Render the SVG at its display size for a sharp glyph.
+                                        // sourceSize would rasterise at a fixed pixel count and then
+                                        // scale, which blurs on high-DPI; width/height lets the
+                                        // vector renderer pick the right resolution. cache: false
+                                        // forces a re-render when the theme or DPI changes.
+                                        width: 16
+                                        height: 16
 
-                                    source: themeAdapter.removeIconUrl
+                                        fillMode: Image.PreserveAspectFit
+                                        smooth: true
+                                        cache: false
+
+                                        source: themeAdapter.removeIconUrl
+                                    }
                                 }
 
                                 // The button is borderless until hovered or pressed so it reads as a
@@ -176,13 +196,6 @@ ScrollView {
                                     opacity: removeButton.enabled ? 1.0 : 0.55
                                 }
                             }
-                        }
-
-                        MouseArea {
-                            id: mouseArea
-
-                            anchors.fill: parent
-                            hoverEnabled: true
                         }
                     }
 

@@ -80,8 +80,8 @@ ScrollView {
 
                 Rectangle { Layout.fillWidth: true; height: 1; color: Theme.separator }
 
-                // The rows. Selection is intentionally not kept, as NoSelection did; Remove
-                // asks for the drive index from the row itself.
+                // The rows. Each row carries its own remove button; the adapter asks for
+                // confirmation itself.
                 ListView {
                     id: drivesList
 
@@ -133,6 +133,49 @@ ScrollView {
 
                                 color: Theme.textSecondary
                             }
+
+                            // The remove button, at the right edge of every row like a compact
+                            // table's action column. The icon follows the theme; the button is kept
+                            // square so it reads as a row control. The horizontal padding is dropped
+                            // so the glyph fits in the 28px square, same as the device row buttons.
+                            Button {
+                                id: removeButton
+
+                                Layout.preferredWidth: Theme.controlHeight
+                                Layout.preferredHeight: Theme.controlHeight
+
+                                horizontalPadding: 0
+
+                                onClicked: tailDriveAdapter.removeDrive(index)
+
+                                contentItem: Image {
+                                    sourceSize.width: 14
+                                    sourceSize.height: 14
+
+                                    fillMode: Image.PreserveAspectFit
+                                    smooth: true
+
+                                    source: themeAdapter.removeIconUrl
+                                }
+
+                                // The button is borderless until hovered or pressed so it reads as a
+                                // row control rather than a full button; the theme border appears on
+                                // interaction. Same treatment as the device row buttons' square shape.
+                                background: Rectangle {
+                                    implicitWidth: 80
+                                    implicitHeight: Theme.controlHeight
+
+                                    radius: Theme.controlRadius
+
+                                    color: removeButton.down ? Theme.controlPressed
+                                         : (removeButton.hovered ? Theme.controlHover : "transparent")
+
+                                    border.color: removeButton.enabled ? Theme.controlBorder : Qt.alpha(Theme.controlBorder, 0.5)
+                                    border.width: removeButton.hovered || removeButton.down ? 1 : 0
+
+                                    opacity: removeButton.enabled ? 1.0 : 0.55
+                                }
+                            }
                         }
 
                         MouseArea {
@@ -168,20 +211,6 @@ ScrollView {
                 text: qsTr("Add")
 
                 onClicked: tailDriveAdapter.addDrive()
-            }
-
-            Button {
-                text: qsTr("Remove")
-
-                // Remove without a selection did nothing, so the button stays disabled until
-                // there is something to remove. The adapter asks for confirmation itself.
-                enabled: drivesList.count > 0
-
-                onClicked: {
-                    // Remove the last drive when nothing is selected, as the old table's
-                    // selectedItems() path did for a single selection.
-                    tailDriveAdapter.removeDrive(drivesList.count - 1);
-                }
             }
         }
 

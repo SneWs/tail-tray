@@ -15,6 +15,11 @@ bool QmlThemeAdapter::isDarkMode() const {
     return themeManager.isDarkMode();
 }
 
+QString QmlThemeAdapter::removeIconUrl() const {
+    return themeManager.isDarkMode() ? QStringLiteral("qrc:/tray/dark-x")
+                                     : QStringLiteral("qrc:/tray/light-x");
+}
+
 void QmlThemeAdapter::refresh() {
     emit themeChanged();
 }

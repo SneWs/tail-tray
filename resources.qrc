@@ -8,5 +8,7 @@
         <file alias="light-on">icons/icon-light-on.svg</file>
         <file alias="dark-off">icons/icon-dark-off.svg</file>
         <file alias="light-off">icons/icon-light-off.svg</file>
+        <file alias="dark-x">icons/icon-dark-x.svg</file>
+        <file alias="light-x">icons/icon-light-x.svg</file>
     </qresource>
 </RCC>

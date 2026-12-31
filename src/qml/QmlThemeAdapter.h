@@ -2,6 +2,7 @@
 #define QMLTHEMEADAPTER_H
 
 #include <QObject>
+#include <QString>
 
 class ThemeManager;
 
@@ -16,10 +17,18 @@ class QmlThemeAdapter final : public QObject {
     /// True when the UI is in dark mode, following the override or the platform.
     Q_PROPERTY(bool isDarkMode READ isDarkMode NOTIFY themeChanged)
 
+    /// The remove-row cross icon for the current theme, as a qrc URL. QML binds an Image's
+    /// source to this; the NOTIFY makes it switch with the theme.
+    Q_PROPERTY(QString removeIconUrl READ removeIconUrl NOTIFY themeChanged)
+
 public:
     explicit QmlThemeAdapter(ThemeManager& tm, QObject* parent = nullptr);
 
     [[nodiscard]] bool isDarkMode() const;
+
+    /// The dark/light variant of the remove-row cross, e.g. "qrc:/tray/dark-x".
+    [[nodiscard]] QString removeIconUrl() const;
+
 
     /// Called by MainWindow when the theme override changes, so the bindings re-evaluate.
     void refresh();

@@ -52,16 +52,16 @@ Item {
             tip.close();
         }
 
-        onPositionChanged: {
+        onPositionChanged: (mouse) => {
             if (tip.visible)
                 tip.positionTip(mouse.x, mouse.y);
         }
 
         // Let the row underneath receive the press/click — this area only tracks hover.
-        onPressed: mouse.accepted = false;
-        onClicked: mouse.accepted = false;
-        onPressAndHold: mouse.accepted = false;
-        onWheel: wheel.accepted = false;
+        onPressed: (mouse) => mouse.accepted = false;
+        onClicked: (mouse) => mouse.accepted = false;
+        onPressAndHold: (mouse) => mouse.accepted = false;
+        onWheel: (wheel) => wheel.accepted = false;
     }
 
     Timer {

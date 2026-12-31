@@ -36,11 +36,11 @@ Rectangle {
             "icon": "network-server"
         }, {
             "name": "networkStatus",
-            "title": qsTr("Network Status"),
+            "title": qsTr("Status"),
             "icon": "network-wired"
         }, {
             "name": "uiSettings",
-            "title": qsTr("UI Settings"),
+            "title": qsTr("UI"),
             "icon": "preferences-other"
         }, {
             "name": "about",

@@ -8,6 +8,8 @@
 #include <QByteArray>
 #include <QApplication>
 #include <QCoreApplication>
+#include <QGuiApplication>
+#include <QStyleHints>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileDialog>
@@ -193,6 +195,15 @@ MainWindow::MainWindow(QWidget *parent)
         syncSettingsToUi();
         applyThemePalette();
     });
+
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+    // Qt 6.5+ emits colorSchemeChanged when the platform's light/dark preference flips
+    // (e.g. KDE theme switch, GNOME colour-scheme change). This is the most reliable signal
+    // for detecting a platform theme change; the QEvent::StyleChange / ApplicationPaletteChange
+    // handlers in event() are fallbacks for older Qt.
+    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this,
+            [this](Qt::ColorScheme) { refreshThemebasedItems(); });
+#endif
 
     const auto preferedTheme = settings.preferedTheme();
     if (preferedTheme.length() > 1) {
@@ -856,7 +867,12 @@ void MainWindow::applyQuickPalette(const QPalette& palette) {
 }
 
 bool MainWindow::event(QEvent* event) {
-    if (event->type() == QEvent::StyleChange) {
+    // StyleChange: the desktop switched its widget style (e.g. Breeze → Breeze Dark).
+    // ApplicationPaletteChange: the desktop switched light/dark without changing the style
+    //   (e.g. KDE Plasma's "Light/Dark" toggle, GNOME colour-scheme change). Both mean the
+    //   platform theme may have flipped, so refresh the cached detection and re-emit.
+    if (event->type() == QEvent::StyleChange
+        || event->type() == QEvent::ApplicationPaletteChange) {
         refreshThemebasedItems();
     }
 

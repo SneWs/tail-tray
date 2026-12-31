@@ -62,7 +62,9 @@ Rectangle {
     function isTabEnabled(entry) {
         if (entry.name === "account" || entry.name === "uiSettings" || entry.name === "about")
             return true;
-        if (tailDriveOnlyTabs.indexOf(entry.name) !== -1 && !appAdapter.tailDriveAvailable)
+        // Tail Drive requires both: compiled in (DAVFS) AND the user has enabled it in settings.
+        if (tailDriveOnlyTabs.indexOf(entry.name) !== -1
+            && (!appAdapter.tailDriveAvailable || !settingsAdapter.tailDriveEnabled))
             return false;
         if (connectedOnlyTabs.indexOf(entry.name) !== -1)
             return appAdapter.connected;
@@ -253,6 +255,16 @@ Rectangle {
         target: appAdapter
 
         function onConnectionChanged() {
+            root.ensureValidTab();
+        }
+    }
+
+    // When any setting changes (including the Tail Drive checkbox), re-validate the current tab:
+    // unchecking "Use tail drive" while on that tab should jump back to Account.
+    Connections {
+        target: settingsAdapter
+
+        function onChanged() {
             root.ensureValidTab();
         }
     }

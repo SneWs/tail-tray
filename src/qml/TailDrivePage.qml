@@ -86,11 +86,17 @@ ScrollView {
                     id: drivesList
 
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
+
+                    // Size to the rows instead of stretching, like DevicesPage's lists do.
+                    Layout.preferredHeight: Math.max(count * Theme.spacingUnit * 5, Theme.spacingUnit * 5)
+                    Layout.minimumHeight: Layout.preferredHeight
+                    Layout.maximumHeight: Layout.preferredHeight
+
+                    height: Layout.preferredHeight
 
                     clip: true
 
-                    model: tailDriveAdapter.drivesModel
+                    model: tailDriveAdapter.drives
 
                     delegate: Rectangle {
                         required property int index

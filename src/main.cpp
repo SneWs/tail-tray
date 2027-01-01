@@ -5,8 +5,12 @@
 #include <QApplication>
 #include <QDir>
 #include <QLocale>
+#include <QMainWindow>
 #include <QOffscreenSurface>
 #include <QOpenGLContext>
+#include <QQuickWidget>
+#include <QQuickWindow>
+#include <QSGRendererInterface>
 #include <QTranslator>
 
 namespace {
@@ -24,6 +28,79 @@ namespace {
         QOpenGLContext context;
 
         return context.create() && context.isValid();
+    }
+
+    /// True once the probe's verdict has been checked against a real quick window.
+    bool glBackendVerified = false;
+
+    /// Checks the startup GL probe against what a real quick window ended up using, and recreates
+    /// the quick widget when they disagree. The probe runs before the platform integration is
+    /// fully up (the tray icon and friends are not created yet), so on some machines — Windows
+    /// in particular — its answer is wrong and the scene graph comes up blank. The QRhi backend
+    /// can only be switched before the first QQuickWindow is created, so this runs on the quick
+    /// window's first beforeRendering: the frame is being prepared but nothing has been presented
+    /// yet, so dropping the window and rebuilding it on the other backend is invisible.
+    void verifyGlBackend(QQuickWindow* quickWindow) {
+        if (glBackendVerified || quickWindow == nullptr)
+            return;
+
+        glBackendVerified = true;
+
+        const bool hasGlBackend = QQuickWindow::graphicsApi() != QSGRendererInterface::Software;
+
+        if (hasWorkingGl() == hasGlBackend)
+            return; // Probe and reality agree
+
+        qputenv("QT_QUICK_BACKEND", hasGlBackend ? "opengl" : "software");
+
+        qDebug() << "GL backend probe was wrong, recreating the quick window with"
+                 << (hasGlBackend ? "hardware rendering" : "software rendering");
+
+        // The quick window is a child of the QQuickWidget, which in turn sits inside the main
+        // window's central widget.
+        QWidget* quickWidget = qobject_cast<QWidget*>(quickWindow->parent());
+
+        if (auto* mainWindow = quickWidget ? qobject_cast<MainWindow*>(quickWidget->parentWidget())
+                                           : nullptr) {
+            mainWindow->recreateQuickWidget();
+
+            quickWindow->deleteLater();
+        }
+    }
+
+    /// Connects the backend verification to the quick window inside the app's single QQuickWidget.
+    /// The connection lives here so main.cpp owns the whole probe/recreate story instead of
+    /// MainWindow having to know about it. The quick window is built lazily on the widget's first
+    /// polish/show, so wait for the widget to report Ready (which happens once its quick window
+    /// exists and has loaded the scene) rather than assuming it is there.
+    void installBackendVerifier(QQuickWidget* quickWidget) {
+        auto connectWindow = [](QQuickWindow* quickWindow) {
+            QObject::connect(quickWindow, &QQuickWindow::beforeRendering, quickWindow,
+                             [quickWindow]() { verifyGlBackend(quickWindow); });
+        };
+
+        if (auto* quickWindow = qobject_cast<QQuickWindow*>(quickWidget->findChild<QObject*>())) {
+            connectWindow(quickWindow);
+
+            return;
+        }
+
+        // statusChanged(Ready) fires after the internal quick window has been created and the
+        // scene loaded — by then findChild sees it. The connection is owned by the widget, so a
+        // recreated quick widget simply gets verified again (harmlessly: verifyGlBackend runs once).
+        QObject::connect(quickWidget, &QQuickWidget::statusChanged, quickWidget, [connectWindow,
+                             quickWidget](QQuickWidget::Status status) {
+            if (status != QQuickWidget::Ready)
+                return;
+
+            for (QObject* child : quickWidget->children()) {
+                if (auto* quickWindow = qobject_cast<QQuickWindow*>(child)) {
+                    connectWindow(quickWindow);
+
+                    break;
+                }
+            }
+        });
     }
 }
 
@@ -104,6 +181,9 @@ int main(int argc, char** argv) {
     MainWindow w;
     QObject::connect(&a, &SingleApplicationImpl::activationRequested, &w, [&w]() { w.showWindow(); });
 
+    // Cross-check the GL probe against a real quick window as soon as one exists; see
+    /// verifyGlBackend() for why the check cannot run any earlier.
+    installBackendVerifier(w.quickWidgetPtr());
 
 	// HACK: Workaround to make sure that the tray icon is updated correctly when style/theme changes
     {

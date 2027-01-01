@@ -73,6 +73,18 @@ public:
 
     void refreshThemebasedItems();
 
+    /// The QQuickWidget hosting the scene. main.cpp's GL backend verifier needs it to find (and
+    /// watch for) the quick window inside.
+    QQuickWidget* quickWidgetPtr() const { return quickWidget; }
+
+    /// Tears down the current QQuickWidget and builds a fresh one on top of it. Used when the
+    /// startup GL probe turns out to have picked the wrong scene graph backend: QRhi backends can
+    /// only be switched before the first QQuickWindow is created, so a quick window that came up
+    /// on the wrong backend has to be replaced rather than reconfigured. The adapters and their
+    /// QML context properties are rebuilt with it, so any state the pages hold is re-pushed by
+    /// syncSettingsToUi() on the next show.
+    void recreateQuickWidget();
+
 private:
     QQuickWidget* quickWidget = nullptr;
     ThemeManager themeManager;

@@ -294,6 +294,17 @@ void MainWindow::showWindow() {
     show();
 }
 
+void MainWindow::recreateQuickWidget() {
+    // Drop the old widget (and with it its quick window and scene graph) before building the new
+    // one, so the fresh QQuickWindow is created under the scene graph backend QT_QUICK_BACKEND was
+    // just set to. The adapters are rebuilt from scratch — they hold no state of their own beyond
+    // what TailSettings and the adapters' constructors re-read — and setupQuickWidget() re-registers
+    // them as context properties on the new root context.
+    quickWidget->deleteLater();
+
+    setupQuickWidget();
+}
+
 void MainWindow::showSettingsTab() {
     tabController->setCurrentTab("settings");
     showWindow();

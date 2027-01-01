@@ -123,6 +123,13 @@ Rectangle {
 
                 x: (parent.width - width) / 2 + Theme.spacingHalf
 
+                // Whether the tail drive tab is shown. A top-level binding so QML tracks it.
+                readonly property bool showTailDrive: settingsAdapter.tailDriveEnabled
+
+                // Number of tabs actually rendered.
+                readonly property int activeTabCount: showTailDrive ? root.pageEntries.length
+                                                                    : root.pageEntries.length - 1
+
                 Repeater {
                     model: root.pageEntries
 
@@ -130,15 +137,31 @@ Rectangle {
                         required property var modelData
                         required property int index
 
-                        // Each tab takes an equal share of the strip; the eliding label keeps it
-                        // readable when the window gets narrow.
-                        readonly property real tabWidth: (tabStrip.width - Theme.spacingHalf * (root.tabCount - 1)) / root.tabCount
+                        // Is this the tail drive tab, and is it hidden?
+                        readonly property bool isTailDrive: modelData.name === "tailDrive"
+                        readonly property bool hidden: isTailDrive && !settingsAdapter.tailDriveEnabled
 
-                        x: index * (tabWidth + Theme.spacingHalf)
-                        width: tabWidth
+                        // Position among visible tabs. Tail drive is index 2; when hidden,
+                        // every tab after it shifts left by one. All other tabs keep their index.
+                        readonly property int visIdx: hidden ? -1
+                            : (index > 2 && !tabRepeaterRow.showTailDrive) ? index - 1
+                            : index
+
+                        readonly property int count: tabRepeaterRow.activeTabCount
+                        readonly property real spacingHalf: Theme.spacingHalf
+
+                        // Each visible tab takes an equal share of the strip.
+                        readonly property real tw: count > 0
+                            ? (tabStrip.width - spacingHalf * (count - 1)) / count
+                            : tabStrip.width
+
+                        visible: !hidden
+                        x: hidden ? 0 : visIdx * (tw + spacingHalf)
+                        width: hidden ? 0 : tw
                         anchors.verticalCenter: parent.verticalCenter
                         height: parent.height
 
+                        clip: true
                         radius: Theme.controlRadius
 
                         color: tabController.currentTab === modelData.name ? Theme.accent

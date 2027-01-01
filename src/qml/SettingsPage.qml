@@ -32,15 +32,14 @@ ScrollView {
             HoverTip {
                 text: qsTr("Lets other devices on your tailnet reach this machine directly.")
 
-                CheckBoxRow {
+                CheckBox {
                     text: qsTr("Allow incoming connections")
                     checked: settingsAdapter.allowIncomingConnections
 
-                    onCheckedChanged:
-
+                    onToggled: {
                         if (settingsAdapter.allowIncomingConnections !== checked)
-
                             settingsAdapter.allowIncomingConnections = checked
+                    }
                 }
             }
 
@@ -50,15 +49,14 @@ ScrollView {
                 HoverTip {
                     text: qsTr("Uses the DNS servers and search domains configured in your Tailscale admin console instead of the system's.")
 
-                    CheckBoxRow {
+                    CheckBox {
                         text: qsTr("Use Tailscale DNS settings")
                         checked: settingsAdapter.useTailscaleDns
 
-                        onCheckedChanged:
-
+                        onToggled: {
                             if (settingsAdapter.useTailscaleDns !== checked)
-
                                 settingsAdapter.useTailscaleDns = checked
+                        }
                     }
                 }
 
@@ -77,31 +75,29 @@ ScrollView {
                 // The tooltip explained what the option is for, as chkAcceptRoutes did.
                 text: qsTr("Route traffic according to your network's rules. Some networks requires this to access IP addresses that don't start with 100.x.y.z.")
 
-                CheckBoxRow {
+                CheckBox {
                     text: qsTr("Accept routes advertised by other Tailscale nodes")
 
                     checked: settingsAdapter.acceptRoutes
 
-                    onCheckedChanged:
-
+                    onToggled: {
                         if (settingsAdapter.acceptRoutes !== checked)
-
                             settingsAdapter.acceptRoutes = checked
+                    }
                 }
             }
 
             HoverTip {
                 text: qsTr("Starts Tailscale automatically when you log in.")
 
-                CheckBoxRow {
+                CheckBox {
                     text: qsTr("Start on Login")
                     checked: settingsAdapter.startOnLogin
 
-                    onCheckedChanged:
-
+                    onToggled: {
                         if (settingsAdapter.startOnLogin !== checked)
-
                             settingsAdapter.startOnLogin = checked
+                    }
                 }
             }
         }
@@ -144,15 +140,14 @@ ScrollView {
             HoverTip {
                 text: qsTr("Keeps Tailscale up to date automatically in the background.")
 
-                CheckBoxRow {
+                CheckBox {
                     text: qsTr("Auto Update Tailscale")
                     checked: settingsAdapter.autoUpdateTailscale
 
-                    onCheckedChanged:
-
+                    onToggled: {
                         if (settingsAdapter.autoUpdateTailscale !== checked)
-
                             settingsAdapter.autoUpdateTailscale = checked
+                    }
                 }
             }
         }
@@ -166,32 +161,30 @@ ScrollView {
             HoverTip {
                 text: qsTr("Allows this machine to act as a gateway for your network. Other devices can then opt-in to routing all their traffic through it. Exit nodes must be approved in the admin console.")
 
-                CheckBoxRow {
+                CheckBox {
                     text: qsTr("Run as exit node")
 
                     checked: settingsAdapter.advertiseAsExitNode
 
-                    onCheckedChanged:
-
+                    onToggled: {
                         if (settingsAdapter.advertiseAsExitNode !== checked)
-
                             settingsAdapter.advertiseAsExitNode = checked
+                    }
                 }
             }
 
             HoverTip {
                 text: qsTr("Allows direct access to the local network when routing traffic via an exit node.")
 
-                CheckBoxRow {
+                CheckBox {
                     text: qsTr("Allow local network access")
 
                     checked: settingsAdapter.exitNodeAllowLanAccess
 
-                    onCheckedChanged:
-
+                    onToggled: {
                         if (settingsAdapter.exitNodeAllowLanAccess !== checked)
-
                             settingsAdapter.exitNodeAllowLanAccess = checked
+                    }
                 }
             }
         }
@@ -233,16 +226,15 @@ ScrollView {
             HoverTip {
                 text: qsTr("Taildrive lets you persistently share folders with other users and devices on your Tailscale network.")
 
-                CheckBoxRow {
+                CheckBox {
                     text: qsTr("Use Tail drive from this machine")
 
                     checked: settingsAdapter.tailDriveEnabled
 
-                    onCheckedChanged:
-
+                    onToggled: {
                         if (settingsAdapter.tailDriveEnabled !== checked)
-
                             settingsAdapter.tailDriveEnabled = checked
+                    }
                 }
             }
         }
@@ -350,39 +342,6 @@ ScrollView {
                 Layout.fillWidth: true
 
                 spacing: Theme.spacingUnit
-            }
-        }
-    }
-
-    /// A checkbox row with the label to its right, as chkAllowIncomingCnx & co. were laid out.
-    /// The whole row is clickable. `checked` flows in from the adapter; toggling writes it back
-    /// through onToggled. The binding is detached after the first user toggle so a later adapter
-    /// `changed` emission cannot fight the new value.
-    component CheckBoxRow: RowLayout {
-        property string text
-        property bool checked
-
-        Layout.fillWidth: true
-        spacing: Theme.spacingUnit
-
-        CheckBox {
-            id: checkBox
-
-            checked: parent.checked
-
-            onToggled: parent.checked = checkBox.checked
-        }
-
-        Label {
-            Layout.fillWidth: true
-
-            text: parent.text
-            color: Theme.textPrimary
-
-            MouseArea {
-                anchors.fill: parent
-
-                onClicked: checkBox.toggle()
             }
         }
     }

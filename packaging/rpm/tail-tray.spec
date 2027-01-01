@@ -1,4 +1,4 @@
-%global app_version %{?version}%{!?version:0.2.34}
+%global app_version %{?version}%{!?version:0.2.38}
 
 Name:           tail-tray
 Version:        %{app_version}
@@ -20,6 +20,8 @@ BuildRequires:  extra-cmake-modules
 BuildRequires:  kf6-knotifications-devel
 
 Requires:       tailscale
+Requires:       qt6-qtdeclarative
+Requires:       qt6-qtsvg
 Recommends:     davfs2
 
 %description

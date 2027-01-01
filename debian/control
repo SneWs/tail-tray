@@ -23,6 +23,10 @@ Architecture: amd64
 Depends:
  ${shlibs:Depends},
  ${misc:Depends},
+ libqt6qml6,
+ libqt6quick6,
+ libqt6quickwidgets6,
+ libqt6svg6,
 Suggests:
  davfs2,
  libkf6notifications-dev,

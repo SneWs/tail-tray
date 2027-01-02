@@ -33,6 +33,11 @@ namespace {
     /// True once the probe's verdict has been checked against a real quick window.
     bool glBackendVerified = false;
 
+    /// True when QT_QUICK_BACKEND was set deliberately (Windows forces software, or the user
+    /// exported it). The verifier exists to second-guess the *probe's* answer, so when the
+    /// backend was chosen on purpose there is nothing to correct and it stays out of the way.
+    bool backendForced = false;
+
     /// Checks the startup GL probe against what a real quick window ended up using, and recreates
     /// the quick widget when they disagree. The probe runs before the platform integration is
     /// fully up (the tray icon and friends are not created yet), so on some machines — Windows
@@ -41,7 +46,7 @@ namespace {
     /// window's first beforeRendering: the frame is being prepared but nothing has been presented
     /// yet, so dropping the window and rebuilding it on the other backend is invisible.
     void verifyGlBackend(QQuickWindow* quickWindow) {
-        if (glBackendVerified || quickWindow == nullptr)
+        if (glBackendVerified || backendForced || quickWindow == nullptr)
             return;
 
         glBackendVerified = true;
@@ -56,15 +61,17 @@ namespace {
         qDebug() << "GL backend probe was wrong, recreating the quick window with"
                  << (hasGlBackend ? "hardware rendering" : "software rendering");
 
-        // The quick window is a child of the QQuickWidget, which in turn sits inside the main
-        // window's central widget.
-        QWidget* quickWidget = qobject_cast<QWidget*>(quickWindow->parent());
+        // The quick window lives inside the QQuickWidget's internal container, which sits in the
+        // main window's central widget. Walk up until a MainWindow shows up rather than assuming a
+        // fixed parent chain — QQuickWidget reparents its window through private helpers.
+        for (QObject* parent = quickWindow->parent(); parent != nullptr; parent = parent->parent()) {
+            if (auto* mainWindow = qobject_cast<MainWindow*>(parent)) {
+                mainWindow->recreateQuickWidget();
 
-        if (auto* mainWindow = quickWidget ? qobject_cast<MainWindow*>(quickWidget->parentWidget())
-                                           : nullptr) {
-            mainWindow->recreateQuickWidget();
+                quickWindow->deleteLater();
 
-            quickWindow->deleteLater();
+                break;
+            }
         }
     }
 
@@ -79,26 +86,25 @@ namespace {
                              [quickWindow]() { verifyGlBackend(quickWindow); });
         };
 
-        if (auto* quickWindow = qobject_cast<QQuickWindow*>(quickWidget->findChild<QObject*>())) {
+        // QQuickWidget::quickWindow() is the accessor for its internal window; findChild() does
+        // not reliably see it (the window is parented to the widget's internal QQuickWindowContainer).
+        if (QQuickWindow* quickWindow = quickWidget->quickWindow()) {
             connectWindow(quickWindow);
 
             return;
         }
 
         // statusChanged(Ready) fires after the internal quick window has been created and the
-        // scene loaded — by then findChild sees it. The connection is owned by the widget, so a
-        // recreated quick widget simply gets verified again (harmlessly: verifyGlBackend runs once).
+        // scene loaded — by then quickWindow() returns it. The connection is owned by the widget,
+        // so a recreated quick widget simply gets verified again (harmlessly: verifyGlBackend runs
+        // once).
         QObject::connect(quickWidget, &QQuickWidget::statusChanged, quickWidget, [connectWindow,
                              quickWidget](QQuickWidget::Status status) {
             if (status != QQuickWidget::Ready)
                 return;
 
-            for (QObject* child : quickWidget->children()) {
-                if (auto* quickWindow = qobject_cast<QQuickWindow*>(child)) {
-                    connectWindow(quickWindow);
-
-                    break;
-                }
+            if (QQuickWindow* quickWindow = quickWidget->quickWindow()) {
+                connectWindow(quickWindow);
             }
         });
     }
@@ -125,8 +131,27 @@ int main(int argc, char** argv) {
     // every paint crashes in rhiFlush; fall back to the software scene graph so it still shows.
     // The probe needs the platform plugin, hence after the application object exists but before
     // any quick window is created.
-    if (qEnvironmentVariableIsEmpty("QT_QUICK_BACKEND") && !hasWorkingGl())
+#if defined(WINDOWS_BUILD)
+    // On Windows the default QRhi backend is Direct3D 11, and QQuickWidget's offscreen
+    // render-into-a-framebuffer-object path is unreliable there (QTBUG-123551, QTBUG-120051):
+    // the scene graph comes up but presents a blank/white window, typically on machines without
+    // proper GPU acceleration (RDP sessions, VMs, older drivers). The startup GL probe cannot
+    // catch this — it creates an OpenGL context, while the quick window actually uses D3D11, so
+    // both "agree" on hardware while the widget still renders white. The app is a lightweight tray
+    // UI rendered offscreen anyway, so request the software scene graph up front. An explicit
+    // QT_QUICK_BACKEND (exported by the user, or set by a parent process) still wins.
+    if (qEnvironmentVariableIsEmpty("QT_QUICK_BACKEND"))
         qputenv("QT_QUICK_BACKEND", "software");
+
+    backendForced = true; // Chosen deliberately (or by the user); the verifier must not override.
+#else
+    if (qEnvironmentVariableIsEmpty("QT_QUICK_BACKEND")) {
+        if (!hasWorkingGl())
+            qputenv("QT_QUICK_BACKEND", "software");
+    } else {
+        backendForced = true; // User chose the backend; do not second-guess it.
+    }
+#endif
 
     QApplication::setQuitOnLastWindowClosed(false);
 

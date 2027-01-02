@@ -28,6 +28,7 @@
 #include "ThemeManager.h"
 
 #include <QQmlContext>
+#include <QQmlError>
 #include <QQuickWidget>
 
 #include <QQuickWindow>
@@ -265,8 +266,22 @@ void MainWindow::setupQuickWidget() {
     connect(quickWidget, &QQuickWidget::statusChanged, this, [this](QQuickWidget::Status status) {
         if (status == QQuickWidget::Ready) {
             applyThemePalette();
+        } else if (status == QQuickWidget::Error) {
+            // A blank window with no crash usually means the scene failed to load — a missing QML
+            // module or a broken binding. Log every error so the cause shows up in the log rather
+            // than leaving an unexplained white rectangle.
+            for (const QQmlError& error : quickWidget->errors()) {
+                qWarning() << "QQuickWidget load error:" << error.toString();
+            }
         }
     });
+
+    // Surface scene graph failures (e.g. the D3D11 swapchain trouble on some Windows machines)
+    // instead of letting them present a blank window silently.
+    connect(quickWidget, &QQuickWidget::sceneGraphError, this,
+            [](QQuickWindow::SceneGraphError error, const QString& message) {
+                qWarning() << "QQuickWidget scene graph error" << error << ":" << message;
+            });
 
     QTimer::singleShot(0, this, [this]() {
         applyThemePalette();

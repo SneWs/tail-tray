@@ -14,27 +14,7 @@
 #include <QSGRendererInterface>
 #include <QTranslator>
 
-#if defined(WINDOWS_BUILD)
-#    include <windows.h>
-#endif
-
 namespace {
-#if defined(WINDOWS_BUILD)
-    /// Attaches a console to the process so qDebug()/qWarning() output is visible when the app is
-    /// started from a terminal. Release MSVC builds are GUI subsystem applications, so stdout and
-    /// stderr go nowhere unless a console is allocated; without this the white-window reports came
-    /// in with no log at all. Harmless when a console already exists (returns FALSE, errno set).
-    void attachConsoleIfNeeded() {
-        if (GetConsoleWindow() == nullptr) {
-            AllocConsole();
-
-            // Point the C runtime's std handles at the new console so qDebug's output lands there.
-            FILE* console = nullptr;
-            freopen_s(&console, "CONOUT$", "w", stdout);
-            freopen_s(&console, "CONOUT$", "w", stderr);
-        }
-    }
-#endif
     /// True when the platform can actually create a GL context. RDP sessions and some VMs hand
     /// out an X server whose GLX rejects every context, which makes QRhiGles2 fail deep inside
     /// the quick widget's backing store; probing up front lets the app fall back to software
@@ -132,10 +112,6 @@ namespace {
 }
 
 int main(int argc, char** argv) {
-#if defined(WINDOWS_BUILD)
-    attachConsoleIfNeeded();
-#endif
-
     QCoreApplication::setOrganizationName("grenangen");
     QCoreApplication::setOrganizationDomain("grenangen.se");
     QCoreApplication::setApplicationName("tail-tray");

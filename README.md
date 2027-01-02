@@ -19,6 +19,11 @@ If you like this project you can support me over at https://ko-fi.com/grenis
 - [X] Get notified and receive files from any device on your Tailnet to a pre-defined location on disk
 - [X] Pre-built binaries for major distros and experimental Windows support
 
+### UI
+The main window is built with Qt Quick (QML) using a compact, theme-aware control set that follows
+the system's light/dark preference. It runs with the hardware or software renderer, whichever the
+session provides — RDP and other GL-less sessions fall back to software rendering automatically.
+
 ### License
 GNU General Public License v3.0 - see [LICENSE](LICENSE) for more details
 

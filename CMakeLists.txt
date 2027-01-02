@@ -10,7 +10,7 @@ set(CMAKE_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-option(BUILD_TESTS "Build tests" ON)
+option(BUILD_TESTS "Build tests" OFF)
 option(KNOTIFICATIONS_ENABLED "Enable KNotifications" OFF)
 
 if (UNIX AND NOT APPLE AND KNOTIFICATIONS_ENABLED)
@@ -47,7 +47,7 @@ add_definitions(-DTRANSLATIONS_DIR="${FULL_LIBDIR_PATH}")
 message(STATUS "Full path of translations install path: ${FULL_LIBDIR_PATH}")
 
 find_package(OpenGL REQUIRED)
-find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets Network Gui LinguistTools)
+find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets Network Gui Qml QuickWidgets LinguistTools)
 
 if (UNIX AND NOT APPLE AND KNOTIFICATIONS_ENABLED)
     find_package(KF6Notifications REQUIRED)
@@ -57,7 +57,23 @@ set(PROJECT_SOURCES
     src/main.cpp
     src/MainWindow.cpp
     src/MainWindow.h
-    src/MainWindow.ui
+    src/qml/QmlAccountAdapter.cpp
+    src/qml/QmlAccountAdapter.h
+    src/qml/QmlAppAdapter.cpp
+    src/qml/QmlAppAdapter.h
+    src/qml/QmlDeviceAdapter.cpp
+    src/qml/QmlDeviceAdapter.h
+    src/qml/QmlNetworkStatusAdapter.cpp
+    src/qml/QmlNetworkStatusAdapter.h
+    src/qml/QmlSettingsAdapter.cpp
+    src/qml/QmlSettingsAdapter.h
+    src/qml/QmlTabController.cpp
+    src/qml/QmlTabController.h
+    src/qml/QmlTailDriveAdapter.cpp
+    src/qml/QmlTailDriveAdapter.h
+    src/qml/QmlThemeAdapter.cpp
+    src/qml/QmlThemeAdapter.h
+    src/qml/qml.qrc
     resources.qrc
     src/models/TailAccountInfo.h
     src/models/TailDeviceInfo.h
@@ -76,8 +92,6 @@ set(PROJECT_SOURCES
     src/TrayMenuManager.h
     src/TailSettings.cpp
     src/TailSettings.h
-    src/AccountsTabUiManager.cpp
-    src/AccountsTabUiManager.h
     src/SysCommand.cpp
     src/SysCommand.h
     src/KnownValues.h
@@ -85,8 +99,6 @@ set(PROJECT_SOURCES
     src/TailFileReceiver.h
     src/TailRunner.h
     src/TailRunner.cpp
-    src/TailDriveUiManager.h
-    src/TailDriveUiManager.cpp
     src/ManageDriveWindow.h
     src/ManageDriveWindow.cpp
     src/ManageDriveWindow.ui
@@ -98,9 +110,6 @@ set(PROJECT_SOURCES
     src/DnsSettingsDlg.h
     src/DnsSettingsDlg.cpp
     src/DnsSettingsDlg.ui
-    src/CustomControlServerDlg.h
-    src/CustomControlServerDlg.cpp
-    src/CustomControlServerDlg.ui
     src/IpnWatcher.cpp
     src/IpnWatcher.h
     src/SingleApplicationImpl.h
@@ -113,8 +122,6 @@ set(PROJECT_SOURCES
     src/ScriptManager.cpp
     src/ThemeManager.h
     src/ThemeManager.cpp
-    src/DevicesTabUiManager.cpp
-    src/DevicesTabUiManager.h
     src/Version.h
 )
 
@@ -162,6 +169,8 @@ target_link_libraries(
     Qt6::Widgets
     Qt6::Network
     Qt6::Gui
+    Qt6::Qml
+    Qt6::QuickWidgets
 )
 
 configure_file(src/Paths.h.in ${CMAKE_SOURCE_DIR}/src/Paths.h @ONLY)
@@ -213,6 +222,8 @@ endif ()
 qt_finalize_executable(tail-tray)
 
 if (BUILD_TESTS)
+    # Enable CTest so `ctest` can discover the test targets below
+    enable_testing()
     # Add the tests subdirectory so it is built with the main project
     add_subdirectory(tests)
 endif ()

@@ -1,5 +1,6 @@
 #include <QAction>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QFile>
 #include <QJsonDocument>
 #include <QMenu>
@@ -14,6 +15,7 @@
 #include "../../src/ThemeManager.h"
 #include "../../src/TrayMenuManager.h"
 #include "../../src/models/Models.h"
+#include "../src/qml/QmlAccountAdapter.h"
 
 namespace {
 
@@ -241,6 +243,36 @@ private slots:
         QCOMPARE(lightOn1, lightOn2);
         QCOMPARE(lightOff1, lightOff2);
         QVERIFY(darkOn1 != lightOn1);
+    }
+
+    void testKeyExpiryNeverWhenNoDate() {
+        TailStatus status = loadMullvadFixture();
+        QVERIFY(status.user.id > 0);
+
+        // The fixture has a real expiry date, so simulate the never-expiring case by clearing it.
+        status.self.keyExpiry = QDateTime{};
+
+        TailSettings settings;
+        QmlAccountAdapter adapter(nullptr, settings);
+        adapter.onTailStatusChanged(status);
+
+        QCOMPARE(adapter.keyExpiry(), QStringLiteral("Never"));
+    }
+
+    void testKeyExpiryRelativeWhenDateSet() {
+        TailStatus status = loadMullvadFixture();
+        QVERIFY(status.user.id > 0);
+
+        // The fixture's date (2025-11-04) is in the past, so use a clearly future one to check
+        // the relative formatting rather than the "less then 1 day" fallback.
+        status.self.keyExpiry = QDateTime::currentDateTimeUtc().addYears(1);
+
+        TailSettings settings;
+        QmlAccountAdapter adapter(nullptr, settings);
+        adapter.onTailStatusChanged(status);
+
+        QVERIFY(!adapter.keyExpiry().isEmpty());
+        QVERIFY(adapter.keyExpiry() != QStringLiteral("Never"));
     }
 
 private:

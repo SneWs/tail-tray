@@ -10,8 +10,8 @@ set(CMAKE_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(QT NAMES Qt6 REQUIRED COMPONENTS Widgets Network LinguistTools Test)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Network LinguistTools Test)
+find_package(QT NAMES Qt6 REQUIRED COMPONENTS Widgets Network Qml QuickWidgets LinguistTools Test)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Network Qml QuickWidgets LinguistTools Test)
 
 set(PROJECT_SOURCES
     ../src/models/TailAccountInfo.h
@@ -65,7 +65,7 @@ macro(BasicTest TestName)
         CXX_STANDARD_REQUIRED ON
     )
 
-    add_test(NAME ${testProjectName} WORKING_DIRECTORY "${CMAKE_BINARY_DIR}" COMMAND $<TARGET_FILE:${targetName}>)
+    add_test(NAME ${testProjectName} WORKING_DIRECTORY "$<TARGET_FILE_DIR:${targetName}>" COMMAND $<TARGET_FILE:${targetName}>)
 endmacro()
 
 BasicTest(device-info)
@@ -78,13 +78,27 @@ if (TARGET tail-tray)
         ../resources.qrc
         ../src/MainWindow.cpp
         ../src/MainWindow.h
-        ../src/MainWindow.ui
+        ../src/qml/QmlAccountAdapter.cpp
+        ../src/qml/QmlAccountAdapter.h
+        ../src/qml/QmlAppAdapter.cpp
+        ../src/qml/QmlAppAdapter.h
+        ../src/qml/QmlDeviceAdapter.cpp
+        ../src/qml/QmlDeviceAdapter.h
+        ../src/qml/QmlNetworkStatusAdapter.cpp
+        ../src/qml/QmlNetworkStatusAdapter.h
+        ../src/qml/QmlSettingsAdapter.cpp
+        ../src/qml/QmlSettingsAdapter.h
+        ../src/qml/QmlTabController.cpp
+        ../src/qml/QmlTabController.h
+        ../src/qml/QmlTailDriveAdapter.cpp
+        ../src/qml/QmlTailDriveAdapter.h
+        ../src/qml/QmlThemeAdapter.cpp
+        ../src/qml/QmlThemeAdapter.h
+        ../src/qml/qml.qrc
         ../src/TrayMenuManager.cpp
         ../src/TrayMenuManager.h
         ../src/TailSettings.cpp
         ../src/TailSettings.h
-        ../src/AccountsTabUiManager.cpp
-        ../src/AccountsTabUiManager.h
         ../src/SysCommand.cpp
         ../src/SysCommand.h
         ../src/KnownValues.h
@@ -92,8 +106,6 @@ if (TARGET tail-tray)
         ../src/TailFileReceiver.h
         ../src/TailRunner.cpp
         ../src/TailRunner.h
-        ../src/TailDriveUiManager.cpp
-        ../src/TailDriveUiManager.h
         ../src/ManageDriveWindow.cpp
         ../src/ManageDriveWindow.h
         ../src/ManageDriveWindow.ui
@@ -105,9 +117,6 @@ if (TARGET tail-tray)
         ../src/DnsSettingsDlg.cpp
         ../src/DnsSettingsDlg.h
         ../src/DnsSettingsDlg.ui
-        ../src/CustomControlServerDlg.cpp
-        ../src/CustomControlServerDlg.h
-        ../src/CustomControlServerDlg.ui
         ../src/IpnWatcher.cpp
         ../src/IpnWatcher.h
         ../src/PleaseWaitDlg.cpp
@@ -119,8 +128,6 @@ if (TARGET tail-tray)
         ../src/ScriptManager.h
         ../src/ThemeManager.cpp
         ../src/ThemeManager.h
-        ../src/DevicesTabUiManager.cpp
-        ../src/DevicesTabUiManager.h
         ../src/Version.h
         src/test-tray-menu-manager.cpp
     )
@@ -143,6 +150,8 @@ if (TARGET tail-tray)
         Qt${QT_VERSION_MAJOR}::Widgets
         Qt${QT_VERSION_MAJOR}::Network
         Qt${QT_VERSION_MAJOR}::Gui
+        Qt${QT_VERSION_MAJOR}::Qml
+        Qt${QT_VERSION_MAJOR}::QuickWidgets
         Qt${QT_VERSION_MAJOR}::Test
     )
 
@@ -158,5 +167,5 @@ if (TARGET tail-tray)
         CXX_STANDARD_REQUIRED ON
     )
 
-    add_test(NAME tray-menu-manager WORKING_DIRECTORY "${CMAKE_BINARY_DIR}" COMMAND $<TARGET_FILE:test-tray-menu-manager>)
+    add_test(NAME tray-menu-manager WORKING_DIRECTORY "$<TARGET_FILE_DIR:test-tray-menu-manager>" COMMAND $<TARGET_FILE:test-tray-menu-manager>)
 endif ()

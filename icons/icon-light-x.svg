@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 512 512">
+  <!-- The remove-row cross. Same palette as icon-light-off.svg so the row controls match the tray icons.
+       The glyph fills most of the viewBox so it stays legible when rasterised at 14-16px. -->
+  <path d="M108 72 L256 220 L404 72 L440 108 L292 256 L440 404 L404 440 L256 292 L108 440 L72 404 L220 256 L72 108 Z" fill="#333"/>
+</svg>

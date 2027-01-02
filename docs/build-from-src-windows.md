@@ -1,5 +1,5 @@
 ### Building on Windows
-0. Install QT 6
+0. Install QT 6 (make sure the Qt Declarative / Quick components are installed, as they are used by the UI)
 1. Clone the repo
 2. cd  into the repo `cd tail-tray`
 3. Make a build directory `mkdir build`

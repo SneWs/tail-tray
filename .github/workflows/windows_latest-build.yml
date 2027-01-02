@@ -64,8 +64,15 @@ jobs:
             exit 1
         }
 
-        # Run windeployqt to copy necessary Qt DLLs
-        windeployqt --release --dir $INSTALLER_DIR $INSTALLER_DIR/tail-tray.exe
+        # Run windeployqt to copy necessary Qt DLLs.
+        #
+        # Our QML lives entirely inside a .qrc resource, so windeployqt's import scanner cannot
+        # trace it from the binary alone and ships without the QtQuick.Controls / Layouts /
+        # Templates plugins — which presents as a blank white window (the root Rectangle never
+        # instantiates, and the log fills with "module ... is not installed"). The --qmldir flag
+        # makes windeployqt run qmlimportscanner over the QML source tree and deploy every module
+        # the pages import, which is the documented fix for qrc-embedded QML.
+        windeployqt --release --qmldir src/qml --dir $INSTALLER_DIR $INSTALLER_DIR/tail-tray.exe
 
         # Verify that tail-tray.exe exists in the installer folder
         if (!(Test-Path "$INSTALLER_DIR/tail-tray.exe")) {

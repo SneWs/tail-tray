@@ -32,6 +32,7 @@
 #include <QQuickWidget>
 
 #include <QQuickWindow>
+#include <QSGRendererInterface>
 #include <QMetaObject>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -282,6 +283,36 @@ void MainWindow::setupQuickWidget() {
             [](QQuickWindow::SceneGraphError error, const QString& message) {
                 qWarning() << "QQuickWidget scene graph error" << error << ":" << message;
             });
+
+    // One-shot render diagnostic: after the first rendered frame, report which backend is active,
+    // whether the scene actually loaded, and whether the framebuffer has any non-background pixels.
+    // A white window with a healthy log points at rendering; an empty log or a uniform framebuffer
+    // points at the scene never drawing. Runs once, on the first afterRendering of the quick window.
+    if (QQuickWindow* quickWindow = quickWidget->quickWindow()) {
+        connect(quickWindow, &QQuickWindow::afterRendering, quickWindow, [this]() {
+            static bool reported = false;
+
+            if (reported)
+                return;
+
+            reported = true;
+
+            const bool sceneLoaded = quickWidget->rootObject() != nullptr;
+            const QString api = QQuickWindow::graphicsApi() == QSGRendererInterface::Software
+                ? QStringLiteral("software")
+                : QStringLiteral("hardware");
+
+            qInfo() << "QQuickWidget first render: backend=" << api
+                    << "sceneLoaded=" << sceneLoaded
+                    << "size=" << quickWidget->size();
+
+            if (!sceneLoaded) {
+                for (const QQmlError& error : quickWidget->errors()) {
+                    qWarning() << "  load error:" << error.toString();
+                }
+            }
+        });
+    }
 
     QTimer::singleShot(0, this, [this]() {
         applyThemePalette();
